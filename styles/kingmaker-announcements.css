@@ -28,7 +28,8 @@
   left: 0;
   right: 0;
   top: 50%;
-  height: clamp(13rem, 36vh, 30rem);
+  /* the middle 40% of the band is fully dark, so that is the part the text has to fit in */
+  height: max(clamp(13rem, 36vh, 30rem), var(--kma-content-height, 0px) * 2.3);
   translate: 0 -50%;
   background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.82) 32%, rgb(0 0 0 / 0.88) 50%, rgb(0 0 0 / 0.82) 68%, transparent);
   backdrop-filter: blur(7px);
@@ -45,7 +46,7 @@
 }
 
 .kma-text,
-.kma-subtitle {
+.kma-line {
   position: relative;
   color: var(--kma-color);
   text-wrap: balance;
@@ -62,18 +63,19 @@
   animation: kma-grow var(--kma-duration) linear both;
 }
 
-.kma-subtitle {
-  margin-top: 0.7em;
-  font-size: clamp(1rem, 1.45vw, 2.1rem);
+.kma-line {
+  font-size: clamp(1rem, 1.5vw, 2.2rem);
   font-weight: 500;
-  letter-spacing: 0.14em;
-  opacity: 0.85;
+  letter-spacing: 0.12em;
+  opacity: 0.88;
   text-shadow: 0 1px 4px #000;
 }
 
+.kma-above { margin-bottom: 0.65em; }
+.kma-below { margin-top: 0.75em; }
+
 /* The ghost of the text that drifts outward behind it */
 .kma-banner .kma-text::after,
-.kma-milestone .kma-text::after,
 .kma-dire .kma-text::after {
   content: attr(data-text);
   position: absolute;
@@ -210,3 +212,36 @@
   80% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: none; }
 }
+
+/* ---------- The GM's window ---------- */
+
+.kma-form [hidden] { display: none; }
+.kma-form textarea { resize: vertical; min-height: 3.5em; font-family: inherit; }
+.kma-form .kma-warning { color: var(--color-level-warning, #e6a23c); }
+.kma-form .kma-reset { width: auto; margin-inline-start: auto; }
+
+.kma-form .kma-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.kma-form .kma-players label { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* ---------- Chat record ---------- */
+
+.kma-card {
+  padding: 0.6rem 0.75rem;
+  text-align: center;
+  font-family: "Cinzel", "Modesto Condensed", serif;
+  color: #f0cf6b;
+  background: linear-gradient(to right, #14120e, #26221a, #14120e);
+  border-radius: 3px;
+}
+
+.kma-card p { margin: 0; }
+.kma-card .kma-card-text { font-size: 1.15em; font-weight: 600; }
+.kma-card :is(.kma-card-above, .kma-card-below) { font-size: 0.85em; opacity: 0.85; }
+.kma-card-dire { color: #d8423c; }
+.kma-card-place, .kma-card-remember { color: #f1ebdc; }

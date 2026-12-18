@@ -1,0 +1,54 @@
+# Kingmaker Announcements
+
+Cinematic on-screen announcements for Foundry VTT, made for my table's Pathfinder 2e Kingmaker campaign. When the party wins over an ally, founds a town, or says something an NPC won't forget, I can give it the moment it deserves.
+
+Made for Foundry v14 with the PF2e system.
+
+## The announcements
+
+| Type | What it looks like | For example |
+|---|---|---|
+| **Grand Banner** | Gold capitals on a dark, misty band across the screen, with an optional smaller line above and below | *For ill or good...* / **The Sootscale Clan has joined the Kingdom** / *Only time will tell...* |
+| **Dire News** | The same band, in deep red | **Unrest grows in the Kingdom** |
+| **Place Discovered** | Pale text between two thin lines, with an optional line below | **The Stag Lord's Fort** / *The Greenbelt* |
+| **Remembered** | A small, quiet line near the top of the screen | Jubilost will remember that |
+
+## Using it
+
+1. The first time I load a world with the module on, it adds an **Announce** macro to the Macros folder. Drag it to the hotbar.
+2. Run the macro, then pick a type and a wording, and type a name. With one token selected, its name is filled in. If players can't see that name, a warning says so.
+3. Change any of the text. Optional lines left empty take up no space.
+4. **Preview** shows it only to you. **Announce** shows it to the table.
+
+It can also be shown to chosen players only, and recorded in the chat log. Announcements made close together play one after another, and they never block clicks.
+
+## Settings
+
+The GM can change how long announcements stay up, and the sound and volume of each type. Each player's own Interface volume applies too.
+
+Anyone using Foundry's photosensitive mode, or who has asked their system for less motion, gets a plain fade.
+
+## Sounds
+
+If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, the Grand Banner and Dire News use its From Software style sounds. They are played from that module and aren't included here. Otherwise, the module uses its own, which are generated from scratch by `tools/make-sounds.mjs`.
+
+## From other macros
+
+```js
+const { announce } = game.modules.get("kingmaker-announcements").api;
+
+announce({
+  style: "banner", // or "dire", "place", "remember"
+  above: "Thanks to your achievements...",
+  text: "Kingdom Level 5",
+  below: "The Stolen Lands take notice",
+  users: ["Alice"], // optional: user names or IDs; everyone if left out
+  chat: true // optional: each type has its own default
+});
+```
+
+Only a GM can make announcements.
+
+## Credits
+
+The font is [Cinzel](https://github.com/NDISCOVER/Cinzel), under the SIL Open Font License (`fonts/Cinzel-OFL.txt`).

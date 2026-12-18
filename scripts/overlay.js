@@ -29,7 +29,7 @@ function line(className, text) {
   return node;
 }
 
-function build({ style, text, subtitle }, seconds) {
+function build({ style, text, above, below }, seconds) {
   const root = document.createElement("div");
   root.className = `kma kma-${style}`;
   root.classList.toggle("kma-calm", prefersCalm());
@@ -40,8 +40,10 @@ function build({ style, text, subtitle }, seconds) {
   band.className = "kma-band";
   const content = document.createElement("div");
   content.className = "kma-content";
+  // Lines left empty are never added, so they take up no room
+  if (above) content.append(line("kma-line kma-above", above));
   content.append(line("kma-text", text));
-  if (subtitle && STYLES[style].subtitle) content.append(line("kma-subtitle", subtitle));
+  if (below) content.append(line("kma-line kma-below", below));
 
   root.append(band, content);
   return root;
@@ -65,14 +67,19 @@ function fit(root) {
     }
   };
   if (!shrinkTo(Math.max(MIN_FONT_PX, full * ONE_LINE_MIN), 1)) shrinkTo(MIN_FONT_PX, maxLines);
+
+  // The stylesheet only makes the band taller than usual when the lines inside it need the room
+  root.style.setProperty("--kma-content-height", `${root.querySelector(".kma-content").offsetHeight}px`);
 }
+
+export const loadFont = () => document.fonts.load(`600 40px ${FONT}`).catch(() => {});
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function play(announcement, { speed = 1, onStart } = {}) {
   const seconds = STYLES[announcement.style].seconds * speed;
   // Measuring with the fallback font would give the wrong size, but a slow font must not hold up the moment
-  await Promise.race([document.fonts.load(`600 40px ${FONT}`).catch(() => {}), wait(FONT_TIMEOUT_MS)]);
+  await Promise.race([loadFont(), wait(FONT_TIMEOUT_MS)]);
 
   const root = build(announcement, seconds);
   document.body.append(root);

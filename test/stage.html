@@ -16,7 +16,11 @@
 <div class="ui" style="left:32%;bottom:10px;width:520px;height:52px">Hotbar</div>
 <script type="module">
   const params = new URLSearchParams(location.search);
-  globalThis.game = { settings: { get: () => params.has("calm") } };
+  if (params.has("foundryCss")) { // Foundry's own stylesheet, to see the GM's window as it will really look
+    const link = document.createElement("link"); link.rel = "stylesheet"; link.href = "/foundry.css"; document.head.prepend(link);
+    document.body.classList.add("theme-dark");
+  }
+  await import("./fake-foundry.js");
   const bright = params.get("map") === "bright";
   const c = document.getElementById("map"), g = c.getContext("2d");
   c.width = innerWidth; c.height = innerHeight;
@@ -32,4 +36,9 @@
   for (let y = 0; y < c.height; y += 80) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); }
   globalThis.clicks = 0; document.body.addEventListener("click", () => globalThis.clicks++);
   globalThis.overlay = await import("../scripts/overlay.js");
+  globalThis.logic = await import("../scripts/announcement.js");
+  await import("../scripts/kingmaker-announcements.js");
+  fire("init"); fire("ready");
+  globalThis.api = game.modules.get("kingmaker-announcements").api;
+  globalThis.ready = true;
 </script>

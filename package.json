@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "Only for the tests. The module itself has no dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node test/behaviour.mjs & a=$!; node test/looks.mjs; b=$?; wait $a && exit $b"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

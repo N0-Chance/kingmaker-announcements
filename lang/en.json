@@ -1,0 +1,54 @@
+{
+  "KMA": {
+    "Title": "Announcement",
+    "GMOnly": "Only the GM can make announcements.",
+    "Missed": "These players may not have seen the announcement: {names}. Reloading Foundry in their browser usually fixes it.",
+    "MacroName": "Announce",
+    "MacroCreated": "Kingmaker Announcements: an \"Announce\" macro is now in your Macros folder. Drag it to your hotbar to use it.",
+    "StaleScript": "Kingmaker Announcements: this browser is running version {script}, but {version} is installed. Clear the browser's cache and reload.",
+    "Style": {
+      "banner": "Grand Banner",
+      "dire": "Dire News",
+      "place": "Place Discovered",
+      "remember": "Remembered"
+    },
+    "Window": {
+      "Title": "Make an Announcement",
+      "Style": "Type",
+      "Wording": "Wording",
+      "Name": "Name",
+      "HiddenName": "Players can't see the name \"{name}\" on this token. Announcing it will reveal it.",
+      "Lines": "What it will say",
+      "Above": "Top line",
+      "AboveExample": "Optional, like: For ill or good...",
+      "Text": "Main text",
+      "Below": "Bottom line",
+      "BelowExample": "Optional, like: Only time will tell...",
+      "Reset": "Undo My Edits",
+      "Audience": "Show to",
+      "Everyone": "Everyone",
+      "Chosen": "Chosen players",
+      "Offline": "offline",
+      "NoPlayers": "This world has no player accounts.",
+      "Chat": "Record in chat",
+      "Preview": "Preview (Only Me)",
+      "Announce": "Announce",
+      "NeedsName": "Fill in the name first, or write your own main text.",
+      "NeedsPlayers": "Tick at least one player, or show it to everyone."
+    },
+    "Settings": {
+      "Duration": "Announcement length",
+      "DurationHint": "How long announcements stay on screen, compared with normal. 2 is twice as long.",
+      "SoundHint": "Leave blank for the standard sound.",
+      "VolumeHint": "In percent. 0 turns the sound off. Each player's own Interface volume applies on top.",
+      "bannerSound": "Grand Banner: sound",
+      "bannerVolume": "Grand Banner: volume",
+      "direSound": "Dire News: sound",
+      "direVolume": "Dire News: volume",
+      "placeSound": "Place Discovered: sound",
+      "placeVolume": "Place Discovered: volume",
+      "rememberSound": "Remembered: sound",
+      "rememberVolume": "Remembered: volume"
+    }
+  }
+}
