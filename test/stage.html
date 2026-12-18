@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- A stand-in for Foundry's screen, for looking at the announcements without a server. test/looks.mjs drives it. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../styles/kingmaker-announcements.css">
+<style>
+  :root { font-size: 16px; }
+  body { margin: 0; height: 100vh; overflow: hidden; font-family: sans-serif; }
+  canvas { position: absolute; inset: 0; }
+  .ui { position: absolute; background: #1b1a20e6; border: 1px solid #555; border-radius: 6px; color: #ccc; padding: 6px; font-size: 13px; }
+</style>
+<body>
+<canvas id="map"></canvas>
+<div class="ui" style="left:12px;top:12px;width:230px">Scenes</div>
+<div class="ui" style="left:12px;top:80px;width:36px;height:320px"></div>
+<div class="ui" style="right:0;top:0;width:300px;height:100%">Chat</div>
+<div class="ui" style="left:32%;bottom:10px;width:520px;height:52px">Hotbar</div>
+<script type="module">
+  const params = new URLSearchParams(location.search);
+  globalThis.game = { settings: { get: () => params.has("calm") } };
+  const bright = params.get("map") === "bright";
+  const c = document.getElementById("map"), g = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = bright ? "#d9cfa8" : "#23301f"; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 420; i++) {
+    const l = bright ? 58 + rnd() * 32 : 8 + rnd() * 20;
+    g.fillStyle = `hsl(${60 + rnd() * 70} ${20 + rnd() * 30}% ${l}% / .55)`;
+    g.beginPath(); g.arc(rnd() * c.width, rnd() * c.height, 12 + rnd() * 90, 0, 7); g.fill();
+  }
+  g.strokeStyle = bright ? "#0003" : "#fff1";
+  for (let x = 0; x < c.width; x += 80) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.stroke(); }
+  for (let y = 0; y < c.height; y += 80) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); }
+  globalThis.clicks = 0; document.body.addEventListener("click", () => globalThis.clicks++);
+  globalThis.overlay = await import("../scripts/overlay.js");
+</script>

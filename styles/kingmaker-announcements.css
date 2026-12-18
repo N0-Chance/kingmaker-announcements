@@ -1,0 +1,212 @@
+@font-face {
+  font-family: "Cinzel";
+  src: url("../fonts/Cinzel.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+/* ---------- Shared ---------- */
+
+.kma {
+  --kma-color: #f0cf6b;
+  --kma-glow: rgb(214 160 40 / 0.55);
+  --kma-size: clamp(2rem, 4.3vw, 6.5rem);
+  --kma-max-lines: 2;
+  position: fixed;
+  inset: 0;
+  /* above Foundry's windows, below its tooltips (9999) and notifications (99999) */
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.kma-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: clamp(13rem, 36vh, 30rem);
+  translate: 0 -50%;
+  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.82) 32%, rgb(0 0 0 / 0.88) 50%, rgb(0 0 0 / 0.82) 68%, transparent);
+  backdrop-filter: blur(7px);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+  animation: kma-fade var(--kma-duration) ease-in-out both;
+}
+
+.kma-content {
+  position: relative;
+  width: min(84vw, 110rem);
+  text-align: center;
+  font-family: "Cinzel", "Modesto Condensed", serif;
+  animation: kma-fade var(--kma-duration) ease-in-out both;
+}
+
+.kma-text,
+.kma-subtitle {
+  position: relative;
+  color: var(--kma-color);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.kma-text {
+  font-size: var(--kma-size);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 0 0.35em var(--kma-glow), 0 0.04em 0.08em rgb(0 0 0 / 0.9);
+  animation: kma-grow var(--kma-duration) linear both;
+}
+
+.kma-subtitle {
+  margin-top: 0.7em;
+  font-size: clamp(1rem, 1.45vw, 2.1rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+  text-shadow: 0 1px 4px #000;
+}
+
+/* The ghost of the text that drifts outward behind it */
+.kma-banner .kma-text::after,
+.kma-milestone .kma-text::after,
+.kma-dire .kma-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: blur(5px);
+  animation: kma-ghost var(--kma-duration) ease-out both;
+}
+
+/* ---------- Dire news ---------- */
+
+.kma-dire {
+  --kma-color: #b3201c;
+  --kma-glow: rgb(150 10 10 / 0.6);
+}
+
+/* ---------- Place discovered ---------- */
+
+.kma-place {
+  --kma-color: #f1ebdc;
+  --kma-glow: rgb(0 0 0 / 0.9);
+  --kma-size: clamp(1.9rem, 3.5vw, 5.2rem);
+}
+
+/* no band: only a soft shadow, so pale text stays readable over a bright map */
+.kma-place .kma-band {
+  left: 50%;
+  right: auto;
+  width: 96vw;
+  height: 46vh;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.62) 45%, transparent);
+  backdrop-filter: none;
+  mask-image: none;
+}
+
+.kma-place .kma-content {
+  width: fit-content;
+  max-width: 78vw;
+  padding: 1.1rem 3.5rem;
+}
+
+.kma-place .kma-text {
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: none;
+  animation: none;
+}
+
+.kma-place .kma-content::before,
+.kma-place .kma-content::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--kma-color) 22%, var(--kma-color) 78%, transparent);
+  filter: drop-shadow(0 0 3px #000);
+  animation: kma-draw var(--kma-duration) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.kma-place .kma-content::before { top: 0; }
+.kma-place .kma-content::after { bottom: 0; }
+
+/* ---------- Remembered ---------- */
+
+.kma-remember {
+  --kma-color: #f4f1ea;
+  --kma-size: clamp(1.15rem, 1.6vw, 2.4rem);
+  place-items: start center;
+}
+
+.kma-remember .kma-band { display: none; }
+
+.kma-remember .kma-content {
+  top: 20vh;
+  width: fit-content;
+  max-width: 60vw;
+  padding: 0.75rem 3.5rem;
+  font-family: "Signika", sans-serif;
+  background: linear-gradient(to right, transparent, rgb(0 0 0 / 0.72) 18%, rgb(0 0 0 / 0.72) 82%, transparent);
+  animation: kma-slide var(--kma-duration) ease-out both;
+}
+
+.kma-remember .kma-text {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-shadow: 0 1px 3px #000;
+  animation: none;
+}
+
+/* ---------- Less motion: one gentle fade ---------- */
+
+.kma-calm .kma-text,
+.kma-calm .kma-text::after,
+.kma-calm .kma-content::before,
+.kma-calm .kma-content::after {
+  animation: none;
+}
+
+.kma-calm .kma-text::after { display: none; }
+.kma-calm .kma-content { animation: kma-fade var(--kma-duration) ease-in-out both; }
+
+/* ---------- Motion ---------- */
+
+@keyframes kma-fade {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  76% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes kma-grow {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+@keyframes kma-ghost {
+  0% { opacity: 0; transform: scale(1); }
+  18% { opacity: 0.45; }
+  100% { opacity: 0; transform: scale(1.06, 1.3); }
+}
+
+@keyframes kma-draw {
+  0% { transform: scaleX(0); }
+  30% { transform: scaleX(1); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes kma-slide {
+  0% { opacity: 0; transform: translateX(-2.5rem); }
+  12% { opacity: 1; transform: none; }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
