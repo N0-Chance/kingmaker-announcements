@@ -32,7 +32,7 @@ globalThis.game = {
   settings: {
     register: (ns, key, config) => { registered[key] = config; values[`${ns}.${key}`] ??= config.default; },
     get: (ns, key) => { if (!(`${ns}.${key}` in values)) throw new Error(`unregistered setting ${key}`); return values[`${ns}.${key}`]; },
-    set: async (ns, key, value) => { values[`${ns}.${key}`] = value; }
+    set: async (ns, key, value) => { values[`${ns}.${key}`] = value; registered[key]?.onChange?.(value); }
   },
   i18n: { localize, format: (key, data) => localize(key).replace(/\{(\w+)\}/g, (_, k) => data[k]) },
   audio: { locked: params.has("locked") },

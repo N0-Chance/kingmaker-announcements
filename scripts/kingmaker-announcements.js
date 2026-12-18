@@ -11,7 +11,15 @@ const setting = key => game.settings.get(MODULE_ID, key);
 
 /* ---------- Showing ---------- */
 
-const soundFor = style => pickSound(style, setting(`${style}Sound`), id => game.modules.get(id)?.active === true);
+const canBorrow = id => setting("useRpgNumbers") && game.modules.get(id)?.active === true;
+const soundFor = style => pickSound(style, setting(`${style}Sound`), canBorrow);
+
+/** Fetch the sounds in use ahead of time, so the first announcement isn't late. */
+function preloadSounds() {
+  for (const src of new Set(Object.keys(STYLES).map(soundFor))) {
+    foundry.audio.AudioHelper.preloadSound(src).catch(err => console.warn(`${MODULE_ID} | could not load ${src}`, err));
+  }
+}
 
 function playSound(style) {
   const volume = setting(`${style}Volume`) / 100;
@@ -107,10 +115,14 @@ function registerSettings() {
     ...world, name: "KMA.Settings.Duration", hint: "KMA.Settings.DurationHint",
     type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.1 }
   });
+  game.settings.register(MODULE_ID, "useRpgNumbers", {
+    ...world, name: "KMA.Settings.UseRpgNumbers", hint: "KMA.Settings.UseRpgNumbersHint",
+    type: Boolean, default: true, onChange: preloadSounds
+  });
   for (const [id, style] of Object.entries(STYLES)) {
     game.settings.register(MODULE_ID, `${id}Sound`, {
       ...world, name: `KMA.Settings.${id}Sound`, hint: "KMA.Settings.SoundHint",
-      type: String, default: "", filePicker: "audio"
+      type: String, default: "", filePicker: "audio", onChange: preloadSounds
     });
     game.settings.register(MODULE_ID, `${id}Volume`, {
       ...world, name: `KMA.Settings.${id}Volume`, hint: "KMA.Settings.VolumeHint",
@@ -144,9 +156,7 @@ Hooks.once("ready", () => {
   if (version !== SCRIPT_VERSION) {
     ui.notifications.error(game.i18n.format("KMA.StaleScript", { script: SCRIPT_VERSION, version }), { permanent: true });
   }
-  for (const src of new Set(Object.keys(STYLES).map(soundFor))) {
-    foundry.audio.AudioHelper.preloadSound(src).catch(err => console.warn(`${MODULE_ID} | could not load ${src}`, err));
-  }
+  preloadSounds();
   loadFont();
   createMacro().catch(err => console.error(`${MODULE_ID} |`, err));
 });

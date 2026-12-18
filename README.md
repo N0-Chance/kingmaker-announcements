@@ -30,7 +30,7 @@ Anyone using Foundry's photosensitive mode, or who has asked their system for le
 
 ## Sounds
 
-If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, the Grand Banner and Dire News use its From Software style sounds. They are played from that module and aren't included here. Otherwise, the module uses its own, which are generated from scratch by `tools/make-sounds.mjs`.
+If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, the Grand Banner and Dire News use its From Software style sounds. They are played from that module and aren't included here. Without it, or with **Use RPG Numbers sounds** turned off in the settings, the module uses its own, which are generated from scratch by `tools/make-sounds.mjs`.
 
 ## From other macros
 

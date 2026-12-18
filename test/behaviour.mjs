@@ -95,6 +95,25 @@ async function run(browser, name) {
       return seen.sounds;
     }, r => r[0]?.src === want && (!want || (r.length === 1 && r[0].volume === 1 && r[0].push === false && r[0].channel === "interface")))),
 
+    test("the RPG Numbers setting switches both big types to the module's own sounds, and loads them", "rpg", async () => {
+      const before = seen.preloads.length;
+      await game.settings.set("kingmaker-announcements", "useRpgNumbers", false);
+      const loaded = seen.preloads.slice(before);
+      await game.settings.set("kingmaker-announcements", "duration", 0.01);
+      for (const style of ["banner", "dire"]) await api.announce({ style, text: "Hello" });
+      while (seen.sounds.length < 2) await new Promise(r => setTimeout(r, 20));
+      const { scope, config, default: on } = game.registered.useRpgNumbers;
+      return { sounds: seen.sounds.map(s => s.src.split("/").slice(1).join("/")), borrowed: loaded.filter(s => s.includes("rpg-numbers")).length, loaded: loaded.length, scope, config, on };
+    }, r => eq(r.sounds, ["kingmaker-announcements/sounds/victory.ogg", "kingmaker-announcements/sounds/dire.ogg"]) && r.borrowed === 0 && r.loaded === 4 && r.scope === "world" && r.config && r.on === true),
+
+    test("a chosen file still wins with the RPG Numbers setting off", "rpg", async () => {
+      await game.settings.set("kingmaker-announcements", "useRpgNumbers", false);
+      await game.settings.set("kingmaker-announcements", "direSound", "worlds/mine.ogg");
+      await api.announce({ style: "dire", text: "Hello" });
+      await onScreen();
+      return seen.sounds.map(s => s.src);
+    }, r => eq(r, ["worlds/mine.ogg"])),
+
     test("plays nothing at volume 0", "", async () => {
       await game.settings.set("kingmaker-announcements", "bannerVolume", 0);
       await api.announce({ style: "banner", text: "Hello" });
