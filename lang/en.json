@@ -55,8 +55,8 @@
     "Settings": {
       "Duration": "Announcement length",
       "DurationHint": "How long announcements stay on screen, compared with normal. 2 is twice as long.",
-      "UseRpgNumbers": "Use RPG Numbers sounds",
-      "UseRpgNumbersHint": "Grand Banner and Dire News play the From Software style sounds from PF2e RPG Numbers & More, if that module is active. Turn this off to use this module's own sounds. A file you choose below is always used instead.",
+      "UseRpgNumbers": "Use RPG Numbers sound for Dire News",
+      "UseRpgNumbersHint": "Dire News plays the From Software style sound from PF2e RPG Numbers & More, if that module is active. Turn this off to use this module's own. A file you choose below is always used instead.",
       "SoundHint": "Leave blank for the standard sound.",
       "VolumeHint": "In percent. 0 turns the sound off. Each player's own Interface volume applies on top.",
       "bannerSound": "Grand Banner: sound",

@@ -51,7 +51,20 @@ Anyone using Foundry's photosensitive mode, or who has asked their system for le
 
 ## Sounds
 
-If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, the Grand Banner and Dire News use its From Software style sounds. They are played from that module and aren't included here. Without it, or with **Use RPG Numbers sounds** turned off in the settings, the module uses its own, which are generated from scratch by `tools/make-sounds.mjs`.
+These come with the module. To use one for any type, put its path in that type's sound setting, or browse to it. Leave the setting blank for the standard sound.
+
+| File | What it sounds like | Standard for |
+|---|---|---|
+| `modules/kingmaker-announcements/sounds/victory.ogg` | A deep gong under a rising choir | Grand Banner |
+| `modules/kingmaker-announcements/sounds/dire.ogg` | Its dark twin | Dire News, without RPG Numbers |
+| `modules/kingmaker-announcements/sounds/place-2.ogg` | A great low gong with a sour note in it | Place Discovered |
+| `modules/kingmaker-announcements/sounds/place.ogg` | A deep *DOOooonnn* that darkens as it fades | |
+| `modules/kingmaker-announcements/sounds/remember.ogg` | A dark pull into one low, muted note | Remembered |
+| `modules/kingmaker-announcements/sounds/remember-2.ogg` | Two slow heartbeats and a breath | |
+
+All of them are generated from scratch by `tools/make-sounds.mjs`.
+
+If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, Dire News uses its From Software style sound instead. It is played from that module and isn't included here. Turn off **Use RPG Numbers sound for Dire News** in the settings to use `dire.ogg`.
 
 ## From other macros
 

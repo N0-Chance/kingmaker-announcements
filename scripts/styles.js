@@ -22,7 +22,6 @@ export const STYLES = {
     below: true,
     chat: true,
     sound: `${OWN_SOUNDS}/victory.ogg`,
-    borrowed: { module: RPG_NUMBERS.module, src: `${RPG_NUMBERS.path}/eldenRingVictoryReverb.ogg` },
     volume: 100,
     presets: [
       { text: "{name} has joined the Kingdom" },
@@ -49,7 +48,7 @@ export const STYLES = {
     above: true,
     below: true,
     chat: true,
-    sound: `${OWN_SOUNDS}/place.ogg`,
+    sound: `${OWN_SOUNDS}/place-2.ogg`,
     volume: 80,
     presets: [
       { label: "Just the name", text: "{name}" }
