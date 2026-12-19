@@ -47,11 +47,3 @@ export function clean(data) {
   if (!text) return null;
   return { style: data.style, text, above: style.above ? tidy(data.above) : "", below: style.below ? tidy(data.below) : "" };
 }
-
-/** The GM's own file if they chose one, then a borrowed sound if its module is active, then the module's own. */
-export function pickSound(styleId, custom, isModuleActive) {
-  const { sound, borrowed } = STYLES[styleId];
-  if (custom) return custom;
-  if (borrowed && isModuleActive(borrowed.module)) return borrowed.src;
-  return sound;
-}

@@ -45,26 +45,23 @@ It can also be shown to chosen players only, and recorded in the chat log. Annou
 
 ## Settings
 
-The GM can change how long announcements stay up, and the sound and volume of each type. Each player's own Interface volume applies too.
+The GM can change how long announcements stay up, and choose the sound and volume of each type.
 
 Anyone using Foundry's photosensitive mode, or who has asked their system for less motion, gets a plain fade.
 
 ## Sounds
 
-These come with the module. To use one for any type, put its path in that type's sound setting, or browse to it. Leave the setting blank for the standard sound.
+Click **Choose Sounds** in the module's settings to pick a sound for each type from a list, set its volume, and play it to yourself before saving. Any sound works for any type, and you can use your own files. Each player's own Interface volume applies on top.
 
-| File | What it sounds like | Standard for |
-|---|---|---|
-| `modules/kingmaker-announcements/sounds/victory.ogg` | A deep gong under a rising choir | Grand Banner |
-| `modules/kingmaker-announcements/sounds/dire.ogg` | Its dark twin | Dire News, without RPG Numbers |
-| `modules/kingmaker-announcements/sounds/place-2.ogg` | A great low gong with a sour note in it | Place Discovered |
-| `modules/kingmaker-announcements/sounds/place.ogg` | A deep *DOOooonnn* that darkens as it fades | |
-| `modules/kingmaker-announcements/sounds/remember.ogg` | A dark pull into one low, muted note | Remembered |
-| `modules/kingmaker-announcements/sounds/remember-2.ogg` | Two slow heartbeats and a breath | |
+| Group | Sounds |
+|---|---|
+| **Triumph** | Victory, War Horns, War Drums, Homecoming |
+| **Dread** | Dire Tidings, Sour Gong, The Deep Toll, Doom Horn, Stone Door, Creeping Dread, Cold Wind |
+| **Quiet** | Low Note, Heartbeats, Low Strings, Three Knocks, Whispers |
 
 All of them are generated from scratch by `tools/make-sounds.mjs`.
 
-If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, Dire News uses its From Software style sound instead. It is played from that module and isn't included here. Turn off **Use RPG Numbers sound for Dire News** in the settings to use `dire.ogg`.
+If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, its two From Software style sounds are on the list too, and Dire News uses one of them until you choose another. They are played from that module and aren't included here.
 
 ## From other macros
 

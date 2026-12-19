@@ -21,16 +21,17 @@ const user = (id, name, isGM, active = true) => ({
 const people = [user("gm", "Chance", true), user("p1", "Alice", false), user("p2", "Bob", false), user("p3", "Cleo", false, false)];
 const users = { contents: people, filter: fn => people.filter(fn), get: id => people.find(u => u.id === id), activeGM: people[0] };
 
-const values = { "core.photosensitiveMode": params.has("calm") };
-const registered = {};
+const values = { "core.photosensitiveMode": params.has("calm"), ...JSON.parse(params.get("saved") ?? "{}") };
+const registered = {}, menus = {};
 const modules = new Map([["kingmaker-announcements", { version, active: true }]]);
 if (params.has("rpg")) modules.set("pf2e-rpg-numbers", { active: true });
 const localize = key => key.split(".").reduce((node, part) => node?.[part], lang) ?? key;
 
 globalThis.game = {
-  user: users.get(params.get("as") ?? "gm"), users, modules, registered,
+  user: users.get(params.get("as") ?? "gm"), users, modules, registered, menus,
   settings: {
     register: (ns, key, config) => { registered[key] = config; values[`${ns}.${key}`] ??= config.default; },
+    registerMenu: (ns, key, config) => { menus[key] = config; },
     get: (ns, key) => { if (!(`${ns}.${key}` in values)) throw new Error(`unregistered setting ${key}`); return values[`${ns}.${key}`]; },
     set: async (ns, key, value) => { values[`${ns}.${key}`] = value; registered[key]?.onChange?.(value); }
   },
@@ -63,7 +64,8 @@ class ApplicationV2 {
   }
   async _onFirstRender() {}
   bringToFront() { seen.toFront = true; }
-  async close() { this.element.remove(); instances.delete(this.id); }
+  _onClose() {}
+  async close() { this.element.remove(); instances.delete(this.id); this._onClose({}); }
 }
 
 // Like Foundry's: the content is turned into a string, and the answer is the form's values, or null when dismissed
@@ -94,6 +96,12 @@ class DialogV2 {
 }
 globalThis.foundry = {
   utils: { randomID: () => Math.random().toString(36).slice(2, 18).padEnd(16, "0") },
-  applications: { api: { ApplicationV2, DialogV2 }, instances },
-  audio: { AudioHelper: { play: (data, push) => { seen.sounds.push({ ...data, push }); }, preloadSound: async src => { seen.preloads.push(src); } } }
+  applications: {
+    api: { ApplicationV2, DialogV2 }, instances,
+    elements: {
+      HTMLFilePickerElement: { create: ({ name, value }) => Object.assign(document.createElement("input"), { name, value }) },
+      HTMLRangePickerElement: class { constructor({ value, min, max, step }) { return Object.assign(document.createElement("input"), { type: "range", min, max, step, value }); } }
+    }
+  },
+  audio: { AudioHelper: { play: async (data, push) => { const sound = { ...data, push, stopped: false }; seen.sounds.push(sound); return { stop: () => { sound.stopped = true; } }; }, preloadSound: async src => { seen.preloads.push(src); } } }
 };

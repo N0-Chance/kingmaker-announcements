@@ -1,8 +1,10 @@
 import { MODULE_ID, STYLES } from "./styles.js";
-import { clean, pickSound } from "./announcement.js";
+import { clean } from "./announcement.js";
 import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
 import { registerPresets } from "./presets.js";
+import { migrateSoundSettings, playSound, preloadSounds, registerSoundSettings } from "./sounds.js";
+import { SoundWindow } from "./sound-window.js";
 
 const SCRIPT_VERSION = "0.3.0"; // kept in step with module.json by tools/release.sh
 const QUERY = `${MODULE_ID}.show`;
@@ -11,23 +13,6 @@ const REPLY_TIMEOUT_MS = 5000;
 const setting = key => game.settings.get(MODULE_ID, key);
 
 /* ---------- Showing ---------- */
-
-const canBorrow = id => setting("useRpgNumbers") && game.modules.get(id)?.active === true;
-const soundFor = style => pickSound(style, setting(`${style}Sound`), canBorrow);
-
-/** Fetch the sounds in use ahead of time, so the first announcement isn't late. */
-function preloadSounds() {
-  for (const src of new Set(Object.keys(STYLES).map(soundFor))) {
-    foundry.audio.AudioHelper.preloadSound(src).catch(err => console.warn(`${MODULE_ID} | could not load ${src}`, err));
-  }
-}
-
-function playSound(style) {
-  const volume = setting(`${style}Volume`) / 100;
-  // Browsers hold sound back until the page is first clicked. Playing it then would be long after the moment.
-  if (!volume || game.audio.locked) return;
-  foundry.audio.AudioHelper.play({ src: soundFor(style), volume, channel: "interface" }, false);
-}
 
 function show(announcement) {
   return enqueue(announcement, { speed: setting("duration"), onStart: () => playSound(announcement.style) });
@@ -116,20 +101,11 @@ function registerSettings() {
     ...world, name: "KMA.Settings.Duration", hint: "KMA.Settings.DurationHint",
     type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.1 }
   });
-  game.settings.register(MODULE_ID, "useRpgNumbers", {
-    ...world, name: "KMA.Settings.UseRpgNumbers", hint: "KMA.Settings.UseRpgNumbersHint",
-    type: Boolean, default: true, onChange: preloadSounds
+  registerSoundSettings();
+  game.settings.registerMenu(MODULE_ID, "sounds", {
+    name: "KMA.Sounds.Title", hint: "KMA.Sounds.MenuHint", label: "KMA.Sounds.Open", icon: "fa-solid fa-volume-high",
+    type: SoundWindow, restricted: true
   });
-  for (const [id, style] of Object.entries(STYLES)) {
-    game.settings.register(MODULE_ID, `${id}Sound`, {
-      ...world, name: `KMA.Settings.${id}Sound`, hint: "KMA.Settings.SoundHint",
-      type: String, default: "", filePicker: "audio", onChange: preloadSounds
-    });
-    game.settings.register(MODULE_ID, `${id}Volume`, {
-      ...world, name: `KMA.Settings.${id}Volume`, hint: "KMA.Settings.VolumeHint",
-      type: Number, default: style.volume, range: { min: 0, max: 100, step: 5 }
-    });
-  }
   game.settings.register(MODULE_ID, "macroCreated", { scope: "world", config: false, type: Boolean, default: false });
 }
 
@@ -160,5 +136,6 @@ Hooks.once("ready", () => {
   }
   preloadSounds();
   loadFont();
+  migrateSoundSettings().catch(err => console.error(`${MODULE_ID} |`, err));
   createMacro().catch(err => console.error(`${MODULE_ID} |`, err));
 });

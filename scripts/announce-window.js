@@ -1,23 +1,11 @@
 import { MODULE_ID, STYLES } from "./styles.js";
 import { MAX_LENGTH, clean, fill, nameIn, toTemplate, usesName } from "./announcement.js";
+import { button, el, group, iconButton } from "./dom.js";
 import { MAX_LABEL, deletePreset, labelFor, readyMadePresets, savePreset, savedPresets } from "./presets.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const LINES = ["above", "text", "below"];
 const L = key => game.i18n.localize(`KMA.Window.${key}`);
-
-function el(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
-
-function group(label, fields, hint) {
-  const [field] = fields;
-  const node = el("div", { className: "form-group" }, el("label", { textContent: label, htmlFor: field.id }), el("div", { className: "form-fields" }, ...fields));
-  if (hint) node.append(hint);
-  return node;
-}
 
 /** The one selected token, or null when none or several are selected. */
 function selectedToken() {
@@ -64,10 +52,7 @@ export class AnnounceWindow extends ApplicationV2 {
     f.warning = el("p", { className: "hint kma-warning", hidden: true });
     f.players = el("div", { className: "kma-players", hidden: true }, ...this.#playerBoxes());
 
-    const button = (name, icon, label, type = "button") => el("button", { type, className: `kma-${name}` }, el("i", { className: icon }), label && ` ${label}`);
-    f.delete = button("delete", "fa-solid fa-trash", "");
-    f.delete.dataset.tooltip = game.i18n.localize("KMA.Preset.Delete");
-    f.delete.ariaLabel = game.i18n.localize("KMA.Preset.Delete");
+    f.delete = iconButton("delete", "fa-solid fa-trash", game.i18n.localize("KMA.Preset.Delete"));
     f.save = button("save", "fa-solid fa-floppy-disk", L("Save"));
     f.reset = button("reset", "fa-solid fa-rotate-left", L("Reset"));
     f.previewButton = button("preview", "fa-solid fa-eye", L("Preview"));

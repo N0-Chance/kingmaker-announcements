@@ -1,10 +1,14 @@
 // Checks what the module does, against a stand-in for Foundry (test/fake-foundry.js), in real browsers.
 // Run with: node test/behaviour.mjs [folder for pictures of the window]
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { browsers, check, finish, newPage, visit } from "./harness.mjs";
 
 const pictures = process.argv[2];
 const CSS = process.env.FOUNDRY_CSS ? "foundryCss&" : "";
+const soundFiles = (await readdir(path.join(import.meta.dirname, "../sounds"))).sort();
+const own = id => `modules/kingmaker-announcements/sounds/${id}.ogg`, RPG = "modules/pf2e-rpg-numbers/resources/sounds/";
+const settings = values => encodeURIComponent(JSON.stringify(Object.fromEntries(Object.entries(values).map(([key, value]) => [`kingmaker-announcements.${key}`, value]))));
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function run(browser, name) {
@@ -93,36 +97,48 @@ async function run(browser, name) {
 
     // --- sound
     ...[
-      ["its own sound for Dire News without RPG Numbers", "", null, "modules/kingmaker-announcements/sounds/dire.ogg"],
-      ["RPG Numbers' sound for Dire News when that is active", "rpg", null, "modules/pf2e-rpg-numbers/resources/sounds/eldenRingDeath.ogg"],
-      ["the GM's own file before either", "rpg", "worlds/mine.ogg", "worlds/mine.ogg"],
-      ["nothing while the browser's audio is locked", "locked", null, undefined]
-    ].map(([label, query, custom, want]) => test(`plays ${label}`, `${query}&custom=${custom ?? ""}`, async () => {
-      const custom = new URLSearchParams(location.search).get("custom");
-      if (custom) await game.settings.set("kingmaker-announcements", "direSound", custom);
-      await api.announce({ style: "dire", text: "Hello" });
+      ["Dire News' own sound without RPG Numbers", "", {}, "dire", own("dire")],
+      ["RPG Numbers' sound for Dire News when that is active", "rpg", {}, "dire", RPG + "eldenRingDeath.ogg"],
+      ["the module's own victory even then", "rpg", {}, "banner", own("victory")],
+      ["the sound the GM chose", "rpg", { direChoice: "doom-horn" }, "dire", own("doom-horn")],
+      ["a chosen RPG Numbers sound", "rpg", { bannerChoice: "rpg-victory" }, "banner", RPG + "eldenRingVictoryReverb.ogg"],
+      ["the standard sound if RPG Numbers has since gone", "", { bannerChoice: "rpg-victory" }, "banner", own("victory")],
+      ["the standard sound for a choice that doesn't exist", "", { placeChoice: "../../evil" }, "place", own("place-2")],
+      ["the GM's own file", "rpg", { direChoice: "custom", direSound: "worlds/mine.ogg" }, "dire", "worlds/mine.ogg"],
+      ["the standard sound if their own file was never given", "", { rememberChoice: "custom" }, "remember", own("remember")],
+      ["nothing while the browser's audio is locked", "locked", {}, "dire", undefined]
+    ].map(([label, query, saved, style, want]) => test(`plays ${label}`, `${query}&style=${style}&saved=${settings({ soundsMigrated: true, ...saved })}`, async () => {
+      await api.announce({ style: new URLSearchParams(location.search).get("style"), text: "Hello" });
       await onScreen();
       return seen.sounds;
-    }, r => r[0]?.src === want && (!want || (r.length === 1 && r[0].volume === 0.6 && r[0].push === false && r[0].channel === "interface")))),
+    }, r => r[0]?.src === want && (!want || (r.length === 1 && r[0].push === false && r[0].channel === "interface")))),
 
-    test("the RPG Numbers setting switches Dire News to the module's own sound, and loads it", "rpg", async () => {
-      const startup = seen.preloads.slice(), before = startup.length;
-      await game.settings.set("kingmaker-announcements", "useRpgNumbers", false);
-      const loaded = seen.preloads.slice(before);
-      await game.settings.set("kingmaker-announcements", "duration", 0.01);
-      for (const style of ["banner", "dire"]) await api.announce({ style, text: "Hello" });
-      while (seen.sounds.length < 2) await new Promise(r => setTimeout(r, 20));
-      const { scope, config, default: on } = game.registered.useRpgNumbers;
-      return { startup, sounds: seen.sounds.map(s => s.src.split("/").slice(1).join("/")), borrowed: loaded.filter(s => s.includes("rpg-numbers")).length, loaded: loaded.length, scope, config, on };
-    }, r => eq(r.sounds, ["kingmaker-announcements/sounds/victory.ogg", "kingmaker-announcements/sounds/dire.ogg"]) && r.startup.filter(s => s.includes("rpg-numbers")).length === 1 && r.borrowed === 0 && r.loaded === 4 && r.scope === "world" && r.config && r.on === true),
+    ...[
+      ["a typed path to one of the module's sounds", "", { placeSound: own("place-2") }, { placeChoice: "place-2", placeSound: "" }],
+      ["a typed path to an RPG Numbers sound", "rpg", { bannerSound: RPG + "eldenRingVictoryReverb.ogg" }, { bannerChoice: "rpg-victory", bannerSound: "" }],
+      ["the GM's own file", "", { rememberSound: "worlds/mine.ogg" }, { rememberChoice: "custom", rememberSound: "worlds/mine.ogg" }],
+      ["RPG Numbers' sounds being turned off", "rpg", { useRpgNumbers: false }, { direChoice: "dire", bannerChoice: "standard" }],
+      ["nothing when nothing was changed", "rpg", {}, { direChoice: "standard", bannerChoice: "standard", placeChoice: "standard", rememberChoice: "standard" }],
+      ["nothing a second time", "", { soundsMigrated: true, placeSound: "worlds/mine.ogg" }, { placeChoice: "standard" }]
+    ].map(([label, query, saved, want]) => test(`carries over from 0.3.0: ${label}`, `${query}&want=${encodeURIComponent(JSON.stringify(Object.keys(want)))}&saved=${settings(saved)}`, async () => {
+      await new Promise(r => setTimeout(r, 50));
+      return Object.fromEntries(JSON.parse(new URLSearchParams(location.search).get("want")).map(key => [key, game.settings.get("kingmaker-announcements", key)]));
+    }, r => eq(r, want))),
 
-    test("a chosen file still wins with the RPG Numbers setting off", "rpg", async () => {
-      await game.settings.set("kingmaker-announcements", "useRpgNumbers", false);
-      await game.settings.set("kingmaker-announcements", "direSound", "worlds/mine.ogg");
-      await api.announce({ style: "dire", text: "Hello" });
-      await onScreen();
-      return seen.sounds.map(s => s.src);
-    }, r => eq(r, ["worlds/mine.ogg"])),
+    test("leaves the carrying over to the GM", `as=p1&saved=${settings({ placeSound: "worlds/mine.ogg" })}`, async () => {
+      await new Promise(r => setTimeout(r, 50));
+      return game.settings.get("kingmaker-announcements", "placeChoice");
+    }, r => r === "standard"),
+
+    test("every sound on offer has a file and a name, and every file is on offer", "", async () => {
+      const ids = Object.values(sounds.availableSounds()).flat(), problems = [];
+      for (const id of ids) {
+        const src = sounds.soundFile("banner", id, ""), file = await fetch(src.replace("modules/kingmaker-announcements", ".."));
+        if (!file.ok) problems.push(src);
+        if (game.i18n.localize(`KMA.Sounds.Names.${id}`).startsWith("KMA.")) problems.push(id);
+      }
+      return { ids, problems };
+    }, r => !r.problems.length && eq(r.ids.map(id => `${id}.ogg`).sort(), soundFiles)),
 
     test("plays nothing at volume 0", "", async () => {
       await game.settings.set("kingmaker-announcements", "bannerVolume", 0);
@@ -147,8 +163,9 @@ async function run(browser, name) {
     test("warns about a stale cached script", "version=9.9.9", () => seen.notices.filter(n => n.kind === "error").length, r => r === 1),
     test("no such warning normally, and every label exists", "", async () => {
       api.open(); await new Promise(r => setTimeout(r, 50));
+      await new game.menus.sounds.type().render();
       const labels = [...document.querySelectorAll(".kma-window, .kma-window *")].map(n => [n.textContent, n.placeholder].join(" ")).join(" ");
-      const settings = Object.values(game.registered).flatMap(s => [s.name, s.hint]).filter(Boolean).map(k => game.i18n.localize(k));
+      const settings = [...Object.values(game.registered), ...Object.values(game.menus)].flatMap(s => [s.name, s.hint, s.label]).filter(Boolean).map(k => game.i18n.localize(k));
       return { errors: seen.notices.filter(n => n.kind === "error").length, missing: /KMA\./.test(labels + settings.join(" ")) };
     }, r => r.errors === 0 && !r.missing)
   ]);
@@ -283,6 +300,35 @@ async function run(browser, name) {
   await picture("hidden-name");
   await page.evaluate(() => { canvas.tokens.controlled = [{ document: { name: "Oleg", playersCanSeeName: true } }]; api.open(); });
   await expect("using the macro again takes the new token", Promise.all([value("text"), page.locator(".kma-warning").isVisible(), page.locator(".kma-window").count()]), ["Oleg has joined the Kingdom", false, 1]);
+
+  // --- the sound window
+  await visit(page, `${CSS}rpg`);
+  await page.evaluate(() => { new game.menus.sounds.type().render(); });
+  await field("bannerChoice").waitFor();
+  const played = () => page.evaluate(() => seen.sounds.map(s => [s.src.split("/").pop(), s.volume, s.stopped]));
+  const play = style => page.locator(".kma-window fieldset").filter({ has: page.locator(`[name=${style}Choice]`) }).locator(".kma-play").click();
+  const get = key => page.evaluate(k => game.settings.get("kingmaker-announcements", k), key);
+  await expect("sounds: only the GM gets it", page.evaluate(() => game.menus.sounds.restricted), true);
+  await expect("sounds: says what standard is", field("direChoice").locator("option").first().textContent(), "Standard (You Died)");
+  await play("banner");
+  await field("bannerChoice").selectOption({ label: "War Horns" });
+  await field("bannerVolume").fill("50");
+  await play("banner");
+  await expect("sounds: plays the choice before saving, and stops the last one", played(), [["victory.ogg", 1, true], ["war-horns.ogg", 0.5, false]]);
+  await expect("sounds: trying one out saves nothing", get("bannerChoice"), "standard");
+  await expect("sounds: the file box only shows for your own file", field("rememberSound").isVisible(), false);
+  await field("rememberChoice").selectOption({ label: "My own file" });
+  await field("rememberSound").fill("worlds/mine.ogg");
+  await field("placeChoice").selectOption({ label: "My own file" });
+  await picture("sounds");
+  await expect("sounds: fits a small laptop screen", page.locator(".kma-save-sounds").boundingBox().then(box => box.y + box.height < 768), true);
+  await page.click(".kma-save-sounds");
+  await page.waitForFunction(() => !document.querySelector(".kma-window"));
+  await expect("sounds: saves every choice", Promise.all(["bannerChoice", "bannerVolume", "rememberChoice", "rememberSound", "direChoice"].map(get)), ["war-horns", 50, "custom", "worlds/mine.ogg", "standard"]);
+  await expect("sounds: no file given means standard", get("placeChoice"), "standard");
+  await expect("sounds: closing stops the sound", played().then(list => list.at(-1)[2]), true);
+  await page.evaluate(() => { new game.menus.sounds.type().render(); });
+  await expect("sounds: shows what was saved", Promise.all([value("bannerChoice"), value("bannerVolume"), value("rememberSound")]), ["war-horns", "50", "worlds/mine.ogg"]);
   await page.close();
 }
 

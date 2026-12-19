@@ -1,5 +1,5 @@
 // Generates the module's own sounds from scratch, so there is nothing to license.
-// Run with: node tools/make-sounds.mjs [victory|dire|place|place-2|remember|remember-2 ...]    (needs ffmpeg)
+// Run with: node tools/make-sounds.mjs [name ...]    (needs ffmpeg)
 import { execFileSync, spawnSync } from "node:child_process";
 import { writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -130,6 +130,76 @@ function hall(out, { mix, room }) {
   });
 }
 
+/**
+ * Blown or bowed notes, which get brighter as they get louder. `scoop` slides up into the note, `rise` climbs over
+ * the whole note, both in semitones. `tremolo` is how many times a second the bow shakes.
+ */
+function sustain(out, { at = 0, notes, gain, attack, hold, release, top, scoop = 0, rise = 0, tremolo = 0, vibrato = 0.002, copies = 3, spread = 12 }) {
+  const length = attack + hold + release;
+  for (const channel of out) {
+    for (const note of notes) {
+      for (let c = 0; c < copies; c++) {
+        const base = note * 2 ** (((c / Math.max(1, copies - 1) - 0.5) * spread + (random() - 0.5) * 4) / 1200);
+        const count = Math.min(36, Math.floor(4500 / base)), offsets = Array.from({ length: count }, () => random() * TAU);
+        const wobble = random() * TAU, shake = random() * TAU;
+        let phase = 0;
+        for (let i = Math.floor(at * RATE), end = Math.min(channel.length, Math.floor((at + length) * RATE)); i < end; i++) {
+          const t = i / RATE - at, level = smooth(t / attack) * (1 - smooth((t - attack - hold) / release));
+          phase += TAU * base * (1 + vibrato * smooth(t - 0.4) * Math.sin(TAU * 5 * t + wobble)) * 2 ** ((rise * t / length - scoop * Math.exp(-t / 0.07)) / 12) / RATE;
+          const limit = 140 + (top - 140) * level ** 1.5;
+          const loud = gain * level * (tremolo ? 0.6 + 0.4 * Math.sin(TAU * tremolo * t + shake) : 1) / (copies * notes.length);
+          for (let h = 1; h <= count; h++) {
+            const cut = 1 / (1 + (base * h / limit) ** 4);
+            if (cut < 0.003) break;
+            channel[i] += loud * cut * Math.sin(phase * h + offsets[h - 1]) / h ** 0.75;
+          }
+        }
+      }
+    }
+  }
+}
+
+/** A big skin drum. */
+function drum(out, at, level, freq = 58) {
+  noise(out, { at, gain: 2.4 * level, cutoff: 230, attack: 0.003, decay: 0.06 });
+  toll(out, { at, notes: [freq], gain: 0.9 * level, decay: 0.42, open: 520, closed: 110, closing: 0.09, knock: 7, copies: 2 });
+}
+
+/** A plucked gut string (the classic Karplus-Strong method). Lower `bright` is a softer finger. */
+function pluck(out, { at = 0, freq, gain, bright = 0.08, ring = 0.996 }) {
+  for (const channel of out) {
+    const size = Math.round(RATE / freq), string = new Float32Array(size);
+    let low = 0, lower = 0;
+    for (let i = 0; i < size * 2; i++) { low += bright * ((random() * 2 - 1) - low); lower += bright * (low - lower); string[i % size] = lower; }
+    const middle = string.reduce((sum, v) => sum + v, 0) / size; // an off-center string would build up in the hall
+    for (let i = 0; i < size; i++) string[i] -= middle;
+    let peak = 0;
+    for (const v of string) peak = Math.max(peak, Math.abs(v));
+    for (let i = Math.floor(at * RATE), n = 0; i < channel.length; i++, n++) {
+      const a = n % size, v = string[a];
+      string[a] = ring * (v + string[(a + 1) % size]) / 2;
+      channel[i] += gain * v / peak * smooth(n / 60);
+    }
+  }
+}
+
+/** Air through a gap: noise squeezed to a narrow pitch. `pitch` and `level` are functions of time. */
+function air(out, { pitch, level, gain, narrow = 8 }) {
+  for (const channel of out) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0, b0 = 0, a1 = 0, a2 = 0;
+    for (let i = 0; i < channel.length; i++) {
+      const t = i / RATE;
+      if (i % 64 === 0) {
+        const w = TAU * pitch(t) / RATE, alpha = Math.sin(w) / (2 * narrow), a0 = 1 + alpha;
+        b0 = alpha / a0; a1 = -2 * Math.cos(w) / a0; a2 = (1 - alpha) / a0;
+      }
+      const x = random() * 2 - 1, y = b0 * (x - x2) - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      channel[i] += gain * level(t) * y * Math.sqrt(narrow);
+    }
+  }
+}
+
 const GONG = [[1, 1, 2.6], [1.52, 0.7, 2.2, 0.03], [2.02, 0.6, 1.9, 0.06], [2.47, 0.42, 1.6, 0.1], [3.03, 0.34, 1.4, 0.16], [3.74, 0.24, 1.1, 0.22], [4.61, 0.16, 0.9, 0.3], [5.93, 0.09, 0.7, 0.35]];
 
 // loudness is in LUFS; victory and dire match the RPG Numbers sounds they stand in for
@@ -179,6 +249,86 @@ const SOUNDS = {
     }
     voices(out, { notes: [130.81, 138.59, 196], gain: 0.2, attack: 1, hold: 0.2, release: 2, brightness: 0.25, glide: -0.2 });
     hall(out, { mix: 0.42, room: 0.86 });
+  } },
+
+  // --- triumphs
+  // two brass calls, the second higher
+  "war-horns": { seconds: 5.6, loudness: -23, make(out) {
+    sustain(out, { notes: [110, 164.81], gain: 0.8, attack: 0.09, hold: 0.5, release: 0.35, top: 1500, scoop: 1.2 });
+    sustain(out, { at: 0.95, notes: [73.42, 146.83, 220], gain: 1, attack: 0.12, hold: 1.5, release: 1.3, top: 1900, scoop: 1.5, vibrato: 0.004 });
+    drum(out, 0.95, 0.8);
+    hall(out, { mix: 0.42, room: 0.88 });
+  } },
+  // boom, boom-boom, BOOM
+  "war-drums": { seconds: 4.8, loudness: -22, make(out) {
+    drum(out, 0.02, 0.7); drum(out, 0.62, 0.5, 64); drum(out, 0.86, 0.6, 64); drum(out, 1.35, 1.25, 50);
+    strike(out, { at: 1.35, freq: 65.41, gain: 0.16, partials: GONG });
+    hall(out, { mix: 0.4, room: 0.87 });
+  } },
+  // low strings settling into an open fifth: earned, not shiny
+  homecoming: { seconds: 6.2, loudness: -24, make(out) {
+    sustain(out, { notes: [98, 146.83], gain: 0.7, attack: 0.8, hold: 0.5, release: 0.9, top: 900, vibrato: 0.004, copies: 4 });
+    sustain(out, { at: 1.5, notes: [73.42, 110, 146.83, 174.61], gain: 1, attack: 0.8, hold: 1.2, release: 2.3, top: 1000, vibrato: 0.004, copies: 4 });
+    drum(out, 1.75, 0.35, 49);
+    hall(out, { mix: 0.45, room: 0.88 });
+  } },
+
+  // --- dread
+  // one enormous, ugly blast of low brass
+  "doom-horn": { seconds: 5.4, loudness: -20, make(out) {
+    noise(out, { gain: 3, cutoff: 140, attack: 0.003, decay: 0.2 });
+    sustain(out, { notes: [43.65, 87.31, 92.5], gain: 1, attack: 0.05, hold: 1.1, release: 2.2, top: 1500, scoop: 2, rise: -0.7, copies: 4, spread: 26 });
+    hall(out, { mix: 0.42, room: 0.89 });
+  } },
+  // stone dragged over stone, then shut
+  "stone-door": { seconds: 5, loudness: -22, make(out) {
+    const drag = t => smooth(t / 0.25) * (1 - smooth((t - 1.5) / 0.12));
+    for (const hz of [90, 170, 310, 620]) air(out, { pitch: t => hz * (1 + 0.1 * Math.sin(t * 9 + hz)), level: t => drag(t) * (0.35 + 0.65 * Math.abs(Math.sin(t * 23 + Math.sin(t * 61 + hz) * 2))), gain: 5 * (60 / hz + 0.15), narrow: 3 });
+    noise(out, { at: 1.62, gain: 5, cutoff: 150, attack: 0.003, decay: 0.2 });
+    toll(out, { at: 1.62, notes: [46.25], gain: 1.1, decay: 0.9, open: 650, closed: 110, closing: 0.16, knock: 5, copies: 2 });
+    hall(out, { mix: 0.45, room: 0.89 });
+  } },
+  // shaking strings climb, then stop, leaving the room behind
+  dread: { seconds: 5.2, loudness: -23, make(out) {
+    sustain(out, { notes: [73.42, 77.78, 110, 116.54], gain: 1, attack: 2.2, hold: 0.25, release: 0.07, top: 1700, rise: 1.6, tremolo: 11, copies: 3 });
+    noise(out, { at: 2.5, gain: 3, cutoff: 120, attack: 0.003, decay: 0.22 });
+    toll(out, { at: 2.5, notes: [41.2, 82.41], gain: 0.7, decay: 0.9, open: 420, closed: 110, closing: 0.2, knock: 4 });
+    hall(out, { mix: 0.4, room: 0.89 });
+  } },
+  // open ground, nobody on it
+  "cold-wind": { seconds: 6, loudness: -25, make(out) {
+    const gust = t => smooth(t / 1.6) * (1 - smooth((t - 3) / 2.8));
+    air(out, { pitch: t => 330 + 130 * Math.sin(t * 1.3) + 40 * Math.sin(t * 4.1), level: gust, gain: 1.2, narrow: 12 });
+    air(out, { pitch: t => 520 + 150 * Math.sin(t * 1.1 + 2), level: t => gust(t - 0.4), gain: 0.45, narrow: 16 });
+    air(out, { pitch: () => 130, level: gust, gain: 1, narrow: 1.5 });
+    toll(out, { at: 1.1, notes: [61.74], gain: 0.12, attack: 0.5, decay: 1.8, open: 260, closed: 120, closing: 1 });
+    hall(out, { mix: 0.5, room: 0.88 });
+  } },
+
+  // --- quiet
+  // two low gut strings, the second not where it should be
+  "low-string": { seconds: 4, loudness: -24, make(out) {
+    pluck(out, { at: 0.02, freq: 73.42, gain: 0.9 });
+    pluck(out, { at: 0.5, freq: 103.83, gain: 0.7, bright: 0.06 });
+    hall(out, { mix: 0.35, room: 0.86 });
+  } },
+  // three, slow, on old wood
+  knocks: { seconds: 3.4, loudness: -24, make(out) {
+    for (const [at, level] of [[0.03, 0.8], [0.5, 0.8], [0.97, 1]]) {
+      noise(out, { at, gain: 2.2 * level, cutoff: 420, attack: 0.002, decay: 0.02 });
+      strike(out, { at, freq: 112, gain: 0.6 * level, partials: [[1, 1, 0.09], [1.72, 0.6, 0.06], [2.9, 0.35, 0.035], [4.4, 0.18, 0.02]] });
+    }
+    hall(out, { mix: 0.42, room: 0.87 });
+  } },
+  // voices with no words, close behind you
+  whispers: { seconds: 3.8, loudness: -27, make(out) {
+    const mutter = (t, speed, shift) => Math.max(0, Math.sin(t * speed + shift + 1.5 * Math.sin(t * 2.3 + shift))) ** 1.5;
+    const swell = t => smooth(t / 0.5) * (1 - smooth((t - 1.5) / 1.9));
+    for (const [hz, speed, shift, gain] of [[620, 17, 0, 1], [1150, 17, 0.4, 0.8], [480, 13, 2, 0.9], [1500, 13, 2.5, 0.5], [2300, 21, 4, 0.3]]) {
+      air(out, { pitch: t => hz * (1 + 0.18 * Math.sin(t * speed * 0.45 + shift)), level: t => swell(t) * mutter(t, speed, shift), gain, narrow: 5 });
+    }
+    toll(out, { at: 0.1, notes: [65.41], gain: 0.1, attack: 0.6, decay: 1.2, open: 250, closed: 120, closing: 1 });
+    hall(out, { mix: 0.45, room: 0.86 });
   } }
 };
 

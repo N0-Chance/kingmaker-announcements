@@ -54,19 +54,48 @@
     },
     "Settings": {
       "Duration": "Announcement length",
-      "DurationHint": "How long announcements stay on screen, compared with normal. 2 is twice as long.",
-      "UseRpgNumbers": "Use RPG Numbers sound for Dire News",
-      "UseRpgNumbersHint": "Dire News plays the From Software style sound from PF2e RPG Numbers & More, if that module is active. Turn this off to use this module's own. A file you choose below is always used instead.",
-      "SoundHint": "Leave blank for the standard sound.",
-      "VolumeHint": "In percent. 0 turns the sound off. Each player's own Interface volume applies on top.",
-      "bannerSound": "Grand Banner: sound",
-      "bannerVolume": "Grand Banner: volume",
-      "direSound": "Dire News: sound",
-      "direVolume": "Dire News: volume",
-      "placeSound": "Place Discovered: sound",
-      "placeVolume": "Place Discovered: volume",
-      "rememberSound": "Remembered: sound",
-      "rememberVolume": "Remembered: volume"
+      "DurationHint": "How long announcements stay on screen, compared with normal. 2 is twice as long."
+    },
+    "Sounds": {
+      "Title": "Announcement Sounds",
+      "MenuHint": "Choose the sound and volume of each type of announcement, and try them out.",
+      "Open": "Choose Sounds",
+      "Hint": "The play button is only heard by you. Each player's own Interface volume applies on top of these.",
+      "Sound": "Sound",
+      "Standard": "Standard ({name})",
+      "Custom": "My own file",
+      "File": "File",
+      "Volume": "Volume",
+      "Play": "Play it, only for me",
+      "Save": "Save Sounds",
+      "Saved": "Announcement sounds saved.",
+      "CantPlay": "That file couldn't be played.",
+      "Groups": {
+        "triumph": "Triumph",
+        "dread": "Dread",
+        "quiet": "Quiet",
+        "rpg": "From PF2e RPG Numbers"
+      },
+      "Names": {
+        "victory": "Victory",
+        "war-horns": "War Horns",
+        "war-drums": "War Drums",
+        "homecoming": "Homecoming",
+        "dire": "Dire Tidings",
+        "place-2": "Sour Gong",
+        "place": "The Deep Toll",
+        "doom-horn": "Doom Horn",
+        "stone-door": "Stone Door",
+        "dread": "Creeping Dread",
+        "cold-wind": "Cold Wind",
+        "remember": "Low Note",
+        "remember-2": "Heartbeats",
+        "low-string": "Low Strings",
+        "knocks": "Three Knocks",
+        "whispers": "Whispers",
+        "rpg-victory": "Enemy Felled",
+        "rpg-death": "You Died"
+      }
     }
   }
 }

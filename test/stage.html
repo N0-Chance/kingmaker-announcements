@@ -37,6 +37,7 @@
   globalThis.clicks = 0; document.body.addEventListener("click", () => globalThis.clicks++);
   globalThis.overlay = await import("../scripts/overlay.js");
   globalThis.logic = await import("../scripts/announcement.js");
+  globalThis.sounds = await import("../scripts/sounds.js");
   await import("../scripts/kingmaker-announcements.js");
   fire("init"); fire("ready");
   globalThis.api = game.modules.get("kingmaker-announcements").api;

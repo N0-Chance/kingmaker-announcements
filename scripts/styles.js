@@ -1,8 +1,5 @@
 export const MODULE_ID = "kingmaker-announcements";
 
-const RPG_NUMBERS = { module: "pf2e-rpg-numbers", path: "modules/pf2e-rpg-numbers/resources/sounds" };
-const OWN_SOUNDS = `modules/${MODULE_ID}/sounds`;
-
 /**
  * Every announcement style, as data. To add a ready-made preset, add a line to `presets`.
  * To add a style, add an entry here, its labels in lang/en.json, and a `.kma-<id>` block in the stylesheet.
@@ -10,7 +7,7 @@ const OWN_SOUNDS = `modules/${MODULE_ID}/sounds`;
  * seconds       how long it stays on screen
  * above, below  whether the style has an optional smaller line there
  * chat          whether "Record in chat" starts ticked
- * sound         the module's own sound; `borrowed` is played instead while the module it belongs to is active
+ * sounds        its standard sound: the first of these that is available (IDs from sounds.js)
  * volume        starting volume in percent
  * presets       ready-made texts; {name} marks where the name goes, and `label` is only needed if the text is unclear
  *               (the GM's own saved presets have the same shape, see presets.js)
@@ -21,7 +18,7 @@ export const STYLES = {
     above: true,
     below: true,
     chat: true,
-    sound: `${OWN_SOUNDS}/victory.ogg`,
+    sounds: ["victory"],
     volume: 100,
     presets: [
       { text: "{name} has joined the Kingdom" },
@@ -35,8 +32,7 @@ export const STYLES = {
     above: true,
     below: true,
     chat: true,
-    sound: `${OWN_SOUNDS}/dire.ogg`,
-    borrowed: { module: RPG_NUMBERS.module, src: `${RPG_NUMBERS.path}/eldenRingDeath.ogg` },
+    sounds: ["rpg-death", "dire"],
     volume: 60,
     presets: [
       { text: "{name} has fallen" },
@@ -48,7 +44,7 @@ export const STYLES = {
     above: true,
     below: true,
     chat: true,
-    sound: `${OWN_SOUNDS}/place-2.ogg`,
+    sounds: ["place-2"],
     volume: 80,
     presets: [
       { label: "Just the name", text: "{name}" }
@@ -59,7 +55,7 @@ export const STYLES = {
     above: false,
     below: false,
     chat: false,
-    sound: `${OWN_SOUNDS}/remember.ogg`,
+    sounds: ["remember"],
     volume: 70,
     presets: [
       { text: "{name} will remember that" },
