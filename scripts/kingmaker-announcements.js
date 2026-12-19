@@ -1,4 +1,4 @@
-import { MODULE_ID, STYLES } from "./styles.js";
+import { MODULE_ID, STYLES, lookOf } from "./styles.js";
 import { clean } from "./announcement.js";
 import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
@@ -39,7 +39,7 @@ async function deliver(user, announcement) {
 
 function recordInChat({ style, text, above, below }, recipients) {
   const card = document.createElement("div");
-  card.className = `kma-card kma-card-${style}`;
+  card.className = `kma-card kma-card-${lookOf(style)}`;
   for (const [name, value] of Object.entries({ above, text, below })) {
     if (!value) continue;
     const line = document.createElement("p");
@@ -57,10 +57,10 @@ function recordInChat({ style, text, above, below }, recipients) {
 /**
  * Announce something to the table.
  * @param {object} options
- * @param {"banner"|"dire"|"place"|"remember"} options.style
+ * @param {"banner"|"dire"|"place"|"rememberGood"|"remember"} options.style
  * @param {string} options.text
- * @param {string} [options.above]  smaller line above (not for "remember")
- * @param {string} [options.below]  smaller line below (not for "remember")
+ * @param {string} [options.above]  smaller line above (banners only)
+ * @param {string} [options.below]  smaller line below (banners only)
  * @param {string[]} [options.users] user IDs or names to show it to; everyone if left out
  * @param {boolean} [options.chat]  record it in the chat log; each style has its own default
  */

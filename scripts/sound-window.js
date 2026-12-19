@@ -59,7 +59,7 @@ export class SoundWindow extends ApplicationV2 {
     this.#rows[style] = { select, picker, slider };
     select.addEventListener("change", showOwn);
     play.addEventListener("click", () => this.#play(style));
-    return el("fieldset", {}, el("legend", { textContent: game.i18n.localize(`KMA.Style.${style}`) }),
+    return el("fieldset", { className: `kma-sound-${style}` }, el("legend", { textContent: game.i18n.localize(`KMA.Style.${style}`) }),
       group(L("Sound"), [select, play]), own, group(L("Volume"), [slider]));
   }
 

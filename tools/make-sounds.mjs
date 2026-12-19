@@ -329,6 +329,40 @@ const SOUNDS = {
     }
     toll(out, { at: 0.1, notes: [65.41], gain: 0.1, attack: 0.6, decay: 1.2, open: 250, closed: 120, closing: 1 });
     hall(out, { mix: 0.45, room: 0.86 });
+  } },
+
+  // --- warm: the good side of the quiet ones. Low and earthy, never a chime.
+  // the twin of "remember": the same pull and low note, but it opens into a warm chord instead of souring
+  "warm-note": { seconds: 3.8, loudness: -24, make(out) {
+    pull(out, { until: 0.34, length: 0.34, gain: 0.8, cutoff: 420 });
+    noise(out, { at: 0.34, gain: 0.6, cutoff: 190, attack: 0.004, decay: 0.07 });
+    toll(out, { at: 0.34, notes: [73.42, 146.83], gain: 0.6, decay: 1.05, open: 900, closed: 190, closing: 0.35, spread: 6 });
+    sustain(out, { at: 0.45, notes: [110, 146.83, 185], gain: 0.34, attack: 0.5, hold: 0.5, release: 1.8, top: 800, vibrato: 0.003 });
+    hall(out, { mix: 0.4, room: 0.85 });
+  } },
+  // the twin of "low-string": the second string lands where it should, a fifth up
+  "rising-strings": { seconds: 4, loudness: -24, make(out) {
+    pluck(out, { at: 0.02, freq: 73.42, gain: 0.9 });
+    pluck(out, { at: 0.42, freq: 110, gain: 0.8, bright: 0.09 });
+    pluck(out, { at: 0.8, freq: 146.83, gain: 0.55, bright: 0.07 });
+    hall(out, { mix: 0.34, room: 0.85 });
+  } },
+  // one slow strum across a low lute
+  lute: { seconds: 4, loudness: -24, make(out) {
+    [73.42, 110, 146.83, 185, 220].forEach((freq, i) => pluck(out, { at: 0.02 + i * 0.055, freq, gain: 0.75 - i * 0.07, bright: 0.12, ring: 0.995 }));
+    hall(out, { mix: 0.3, room: 0.84 });
+  } },
+  // a cello drawing one breath
+  hearth: { seconds: 4.2, loudness: -24, make(out) {
+    sustain(out, { notes: [98, 146.83], gain: 0.8, attack: 0.45, hold: 0.7, release: 2, top: 1000, vibrato: 0.005, copies: 4, scoop: 0.4 });
+    sustain(out, { at: 0.5, notes: [123.47, 196], gain: 0.4, attack: 0.6, hold: 0.4, release: 1.8, top: 800, vibrato: 0.004 });
+    hall(out, { mix: 0.38, room: 0.85 });
+  } },
+  // two soft drumbeats, like a fist on a chest
+  salute: { seconds: 3.2, loudness: -23, make(out) {
+    drum(out, 0.02, 0.6, 73.42); drum(out, 0.27, 1, 73.42);
+    toll(out, { at: 0.27, notes: [110, 146.83], gain: 0.3, attack: 0.02, decay: 0.8, open: 700, closed: 180, closing: 0.3 });
+    hall(out, { mix: 0.34, room: 0.84 });
   } }
 };
 

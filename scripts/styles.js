@@ -4,6 +4,7 @@ export const MODULE_ID = "kingmaker-announcements";
  * Every announcement style, as data. To add a ready-made preset, add a line to `presets`.
  * To add a style, add an entry here, its labels in lang/en.json, and a `.kma-<id>` block in the stylesheet.
  *
+ * look          the style in the stylesheet it shares, if not its own
  * seconds       how long it stays on screen
  * above, below  whether the style has an optional smaller line there
  * chat          whether "Record in chat" starts ticked
@@ -50,6 +51,20 @@ export const STYLES = {
       { label: "Just the name", text: "{name}" }
     ]
   },
+  rememberGood: {
+    look: "remember",
+    seconds: 4,
+    above: false,
+    below: false,
+    chat: false,
+    sounds: ["warm-note"],
+    volume: 70,
+    presets: [
+      { text: "{name} will remember that" },
+      { text: "{name} liked that" }
+    ]
+  },
+  // The negative one. Until 0.4.0 it was the only "remember", so worlds have settings and presets under this ID.
   remember: {
     seconds: 4,
     above: false,
@@ -59,8 +74,10 @@ export const STYLES = {
     volume: 70,
     presets: [
       { text: "{name} will remember that" },
-      { text: "{name} liked that" },
       { text: "{name} didn't like that" }
     ]
   }
 };
+
+/** The name a style goes by in the stylesheet. */
+export const lookOf = style => STYLES[style].look ?? style;

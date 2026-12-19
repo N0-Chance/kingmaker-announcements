@@ -20,6 +20,7 @@ const shots = {
   "place-lines": { style: "place", above: "You have discovered", text: "The Stag Lord's Fort", below: "The Greenbelt" },
   "place": { style: "place", text: "The Stag Lord's Fort", below: "The Greenbelt" },
   "place-long": { style: "place", text: LONG },
+  "remember-good": { style: "rememberGood", text: "Jubilost liked that" },
   "remember": { style: "remember", text: "Jubilost will remember that" },
   "remember-long": { style: "remember", text: `${LONG} will remember that` }
 };

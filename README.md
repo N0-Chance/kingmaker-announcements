@@ -11,7 +11,8 @@ Made for Foundry v14 with the PF2e system.
 | **Grand Banner** | Gold capitals on a dark, misty band across the screen, with optional smaller lines above and below | *For ill or good...* / **The Sootscale Clan has joined the Kingdom** / *Only time will tell...* |
 | **Dire News** | The same band in deep red, with the same optional lines | **Unrest grows in the Kingdom** |
 | **Place Discovered** | Pale text between two thin lines, with the same optional lines | *You have discovered* / **The Stag Lord's Fort** / *The Greenbelt* |
-| **Remembered** | A small, quiet line near the top of the screen | Jubilost will remember that |
+| **Remembered (Positive)** | A small, quiet line near the top of the screen, with a warm sound | Jubilost liked that |
+| **Remembered (Negative)** | The same line, with an uneasy sound | Jubilost will remember that |
 
 ## Installation
 
@@ -57,7 +58,8 @@ Click **Choose Sounds** in the module's settings to pick a sound for each type f
 |---|---|
 | **Triumph** | Victory, War Horns, War Drums, Homecoming |
 | **Dread** | Dire Tidings, Sour Gong, The Deep Toll, Doom Horn, Stone Door, Creeping Dread, Cold Wind |
-| **Quiet** | Low Note, Heartbeats, Low Strings, Three Knocks, Whispers |
+| **Warm** | Warm Note, Rising Strings, Lute, Hearth, Salute |
+| **Uneasy** | Low Note, Heartbeats, Low Strings, Three Knocks, Whispers |
 
 All of them are generated from scratch by `tools/make-sounds.mjs`.
 
@@ -69,7 +71,7 @@ If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is
 const { announce } = game.modules.get("kingmaker-announcements").api;
 
 announce({
-  style: "banner", // or "dire", "place", "remember" (which has no lines above or below)
+  style: "banner", // or "dire", "place", or "rememberGood" and "remember" (positive and negative, with no lines above or below)
   above: "Thanks to your achievements...",
   text: "Kingdom Level 5",
   below: "The Stolen Lands take notice",

@@ -242,6 +242,7 @@
 
 .kma-form .kma-sound-grid fieldset { min-width: 0; margin: 0; }
 .kma-form .kma-sound-grid .form-group > label { flex: 0 0 4.5rem; }
+.kma-form .kma-sound-place { grid-column: 1 / -1; } /* so that the two Remembered types sit side by side */
 .kma-form .kma-sound-grid select { min-width: 0; }
 
 /* ---------- Chat record ---------- */

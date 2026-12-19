@@ -10,8 +10,9 @@ const RPG_NUMBERS = "pf2e-rpg-numbers";
  */
 const GROUPS = {
   triumph: ["victory", "war-horns", "war-drums", "homecoming"],
+  warm: ["warm-note", "rising-strings", "lute", "hearth", "salute"],
   dread: ["dire", "place-2", "place", "doom-horn", "stone-door", "dread", "cold-wind"],
-  quiet: ["remember", "remember-2", "low-string", "knocks", "whispers"],
+  uneasy: ["remember", "remember-2", "low-string", "knocks", "whispers"],
   rpg: ["rpg-victory", "rpg-death"]
 };
 const BORROWED = {

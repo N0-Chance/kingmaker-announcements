@@ -1,4 +1,4 @@
-import { STYLES } from "./styles.js";
+import { STYLES, lookOf } from "./styles.js";
 
 const FONT = "Cinzel";
 const FONT_TIMEOUT_MS = 1500;
@@ -31,7 +31,7 @@ function line(className, text) {
 
 function build({ style, text, above, below }, seconds) {
   const root = document.createElement("div");
-  root.className = `kma kma-${style}`;
+  root.className = `kma kma-${lookOf(style)}`;
   root.classList.toggle("kma-calm", prefersCalm());
   root.setAttribute("role", "status");
   root.style.setProperty("--kma-duration", `${seconds}s`);

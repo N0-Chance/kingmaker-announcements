@@ -67,10 +67,10 @@ async function run(browser, name) {
       return {
         bad: [null, 5, {}, { style: "nope", text: "x" }, { style: "constructor", text: "x" }, { style: "dire", text: "  " }, { style: "dire", text: { a: 1 } }].map(clean),
         length: clean({ style: "dire", text: "x".repeat(5000) }).text.length,
-        lines: ["banner", "dire", "place", "remember"].map(style => { const { above, below } = clean({ style, text: "t", above: "a", below: "b" }); return above + below; }),
+        lines: ["banner", "dire", "place", "rememberGood", "remember"].map(style => { const { above, below } = clean({ style, text: "t", above: "a", below: "b" }); return above + below; }),
         dire: clean({ style: "dire", text: " a  b ", extra: 1 })
       };
-    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "" })),
+    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", "", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "" })),
 
     test("turns typed text into a preset's text", "", () => {
       const t = logic.toTemplate, joined = "{name} has joined the Kingdom";
@@ -106,6 +106,8 @@ async function run(browser, name) {
       ["the standard sound for a choice that doesn't exist", "", { placeChoice: "../../evil" }, "place", own("place-2")],
       ["the GM's own file", "rpg", { direChoice: "custom", direSound: "worlds/mine.ogg" }, "dire", "worlds/mine.ogg"],
       ["the standard sound if their own file was never given", "", { rememberChoice: "custom" }, "remember", own("remember")],
+      ["a warm sound for Remembered (Positive)", "", {}, "rememberGood", own("warm-note")],
+      ["an uneasy one for Remembered (Negative)", "", {}, "remember", own("remember")],
       ["nothing while the browser's audio is locked", "locked", {}, "dire", undefined]
     ].map(([label, query, saved, style, want]) => test(`plays ${label}`, `${query}&style=${style}&saved=${settings({ soundsMigrated: true, ...saved })}`, async () => {
       await api.announce({ style: new URLSearchParams(location.search).get("style"), text: "Hello" });
@@ -282,6 +284,10 @@ async function run(browser, name) {
   await expect("chat starts ticked for the banner", field("chat").isChecked(), true);
   await field("style").selectOption("remember");
   await expect("and unticked for Remembered", field("chat").isChecked(), false);
+  await expect("the negative one has its own presets", labels("Ready-made"), ["… will remember that", "… didn't like that"]);
+  await field("style").selectOption({ label: "Remembered (Positive)" });
+  await expect("and so does the positive one", labels("Ready-made"), ["… will remember that", "… liked that"]);
+  await field("style").selectOption({ label: "Remembered (Negative)" });
   await expect("lines the type lacks are hidden", Promise.all([field("above").isVisible(), field("below").isVisible()]), [false, false]);
   await field("name").fill("Jubilost");
   await field("audience").selectOption("chosen");
@@ -310,6 +316,8 @@ async function run(browser, name) {
   const get = key => page.evaluate(k => game.settings.get("kingmaker-announcements", k), key);
   await expect("sounds: only the GM gets it", page.evaluate(() => game.menus.sounds.restricted), true);
   await expect("sounds: says what standard is", field("direChoice").locator("option").first().textContent(), "Standard (You Died)");
+  const offered = await Promise.all(["banner", "dire", "place", "rememberGood", "remember"].map(style => field(`${style}Choice`).locator("optgroup option").allTextContents()));
+  await expect("sounds: every type can use every sound", [new Set(offered.map(String)).size, offered[0].length], [1, soundFiles.length + 2]);
   await play("banner");
   await field("bannerChoice").selectOption({ label: "War Horns" });
   await field("bannerVolume").fill("50");

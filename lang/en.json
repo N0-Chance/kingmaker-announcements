@@ -10,7 +10,8 @@
       "banner": "Grand Banner",
       "dire": "Dire News",
       "place": "Place Discovered",
-      "remember": "Remembered"
+      "rememberGood": "Remembered (Positive)",
+      "remember": "Remembered (Negative)"
     },
     "Window": {
       "Title": "Make an Announcement",
@@ -73,7 +74,8 @@
       "Groups": {
         "triumph": "Triumph",
         "dread": "Dread",
-        "quiet": "Quiet",
+        "warm": "Warm",
+        "uneasy": "Uneasy",
         "rpg": "From PF2e RPG Numbers"
       },
       "Names": {
@@ -88,6 +90,11 @@
         "stone-door": "Stone Door",
         "dread": "Creeping Dread",
         "cold-wind": "Cold Wind",
+        "warm-note": "Warm Note",
+        "rising-strings": "Rising Strings",
+        "lute": "Lute",
+        "hearth": "Hearth",
+        "salute": "Salute",
         "remember": "Low Note",
         "remember-2": "Heartbeats",
         "low-string": "Low Strings",

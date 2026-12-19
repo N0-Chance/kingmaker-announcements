@@ -18,6 +18,7 @@ Chance's own module for their PF2e Kingmaker table. Foundry v14 and PF2e.
 - Nothing can be judged by ear on this machine. Chance decides on sounds. They have approved `victory`, `dire`, `place`, `place-2`, `remember` and `remember-2`: leave those alone. Their taste: weight, darkness, something slightly wrong. Not holy, cheerful, or like a phone notification.
 - **Never rename or remove a sound:** worlds remember its ID, which is also its file name. To add one, add it to `tools/make-sounds.mjs`, the groups in `scripts/sounds.js`, and `KMA.Sounds.Names`.
 - `tools/make-sounds.mjs <name>` makes only the named ones. Every run changes the file slightly, so don't remake the others.
+- **The two Remembered types share one look.** The negative one keeps the ID `remember`, because worlds have settings and presets under it. The positive one is `rememberGood`.
 - When a sound changes, give its file a new name: browsers may keep playing an old cached one.
 
 ## Working on it
