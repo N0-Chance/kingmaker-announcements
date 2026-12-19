@@ -49,7 +49,7 @@ export const STYLES = {
     above: true,
     below: true,
     chat: true,
-    sound: `${OWN_SOUNDS}/discovery.ogg`,
+    sound: `${OWN_SOUNDS}/place.ogg`,
     volume: 80,
     presets: [
       { label: "Just the name", text: "{name}" }
@@ -60,7 +60,7 @@ export const STYLES = {
     above: false,
     below: false,
     chat: false,
-    sound: `${OWN_SOUNDS}/chime.ogg`,
+    sound: `${OWN_SOUNDS}/remember.ogg`,
     volume: 70,
     presets: [
       { text: "{name} will remember that" },

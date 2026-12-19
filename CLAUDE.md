@@ -14,7 +14,9 @@ Chance's own module for their PF2e Kingmaker table. Foundry v14 and PF2e.
 - **The main text's size and the band's height are set in `fit()`.** An empty optional line must never be added to the page, and must leave the band unchanged.
 - **Don't put `opacity` or `transform` on `.kma` itself:** it would stop the band's `backdrop-filter` from blurring the map.
 - **RPG Numbers' sounds are referenced by path.** Never copy them into this repo.
-- Nothing can be judged by ear on this machine. Chance decides on sounds.
+- Nothing can be judged by ear on this machine. Chance decides on sounds. They like the Grand Banner and Dire News sounds: leave those alone.
+- `place-2` and `remember-2` are second takes for Chance to compare. Delete the losers, here and in `tools/make-sounds.mjs`, once they choose.
+- When a sound changes, give its file a new name: browsers may keep playing an old cached one.
 
 ## Working on it
 - `npm install` once, then `npm test` (real Chromium and Firefox, about 25 seconds). `VERBOSE=1` lists every check.

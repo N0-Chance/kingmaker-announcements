@@ -1,5 +1,5 @@
 // Generates the module's own sounds from scratch, so there is nothing to license.
-// Run with: node tools/make-sounds.mjs [chime|discovery|victory|dire ...]    (needs ffmpeg)
+// Run with: node tools/make-sounds.mjs [victory|dire|place|place-2|remember|remember-2 ...]    (needs ffmpeg)
 import { execFileSync, spawnSync } from "node:child_process";
 import { writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,15 +52,56 @@ function voices(out, { notes, gain, attack, hold, release, brightness = 1, singe
   }
 }
 
+/**
+ * A deep tone that is bright when struck and darkens as it rings, like a mouth closing from "ooo" to "nnn".
+ * `open` and `closed` are how much of the top it lets through, in Hz; `sag` is how far the pitch falls, in semitones.
+ * Slightly mistuned copies beat against each other, which is what makes it uneasy.
+ */
+function toll(out, { at = 0, notes, gain, attack = 0.006, decay, open, closed, closing, copies = 3, spread = 10, knock = 0, sag = 0 }) {
+  for (const channel of out) {
+    for (const note of notes) {
+      for (let c = 0; c < copies; c++) {
+        const base = note * 2 ** (((c / Math.max(1, copies - 1) - 0.5) * spread + (random() - 0.5) * 3) / 1200);
+        const harmonics = Array.from({ length: Math.min(40, Math.floor(3000 / base)) }, (_, i) => ({ h: i + 1, offset: random() * TAU }));
+        let phase = 0;
+        for (let i = Math.floor(at * RATE); i < channel.length; i++) {
+          const t = i / RATE - at;
+          phase += TAU * base * 2 ** ((knock * Math.exp(-t / 0.035) - sag * smooth(t / decay / 2)) / 12) / RATE;
+          const limit = closed + (open - closed) * Math.exp(-t / closing);
+          const level = gain * smooth(t / attack) * Math.exp(-t / decay) / (copies * notes.length);
+          for (const { h, offset } of harmonics) {
+            const cut = 1 / (1 + (base * h / limit) ** 4);
+            if (cut < 0.002) break;
+            channel[i] += level * cut * Math.sin(phase * h + offset) / h ** 0.8;
+          }
+        }
+      }
+    }
+  }
+}
+
+/** A dark rush that rises and stops dead, pulling the ear towards whatever comes next. */
+function pull(out, { until, length, gain, cutoff }) {
+  const k = 1 - Math.exp(-TAU * cutoff / RATE);
+  for (const channel of out) {
+    let a = 0, b = 0;
+    for (let i = 0; i < until * RATE; i++) {
+      a += k * ((random() * 2 - 1) - a); b += k * (a - b);
+      const x = Math.max(0, 1 - (until - i / RATE) / length);
+      channel[i] += gain * b * x ** 3 * smooth((until - i / RATE) / 0.02);
+    }
+  }
+}
+
 /** Filtered noise, for the thud of an impact or a low rumble. */
-function noise(out, { gain, cutoff, attack, decay }) {
+function noise(out, { at = 0, gain, cutoff, attack, decay }) {
   const k = 1 - Math.exp(-TAU * cutoff / RATE);
   for (const channel of out) {
     let a = 0, b = 0;
     for (let i = 0; i < channel.length; i++) {
       a += k * ((random() * 2 - 1) - a); b += k * (a - b);
-      const t = i / RATE;
-      channel[i] += gain * b * smooth(t / attack) * Math.exp(-t / decay);
+      const t = i / RATE - at;
+      if (t > 0) channel[i] += gain * b * smooth(t / attack) * Math.exp(-t / decay);
     }
   }
 }
@@ -89,23 +130,10 @@ function hall(out, { mix, room }) {
   });
 }
 
-const BELL = [[1, 1, 0.9], [2, 0.35, 0.5], [2.76, 0.16, 0.3], [5.4, 0.05, 0.12]];
 const GONG = [[1, 1, 2.6], [1.52, 0.7, 2.2, 0.03], [2.02, 0.6, 1.9, 0.06], [2.47, 0.42, 1.6, 0.1], [3.03, 0.34, 1.4, 0.16], [3.74, 0.24, 1.1, 0.22], [4.61, 0.16, 0.9, 0.3], [5.93, 0.09, 0.7, 0.35]];
 
 // loudness is in LUFS; victory and dire match the RPG Numbers sounds they stand in for
 const SOUNDS = {
-  chime: { seconds: 2.6, loudness: -23, make(out) {
-    strike(out, { at: 0.02, freq: 659.26, gain: 0.5, partials: BELL });
-    strike(out, { at: 0.17, freq: 987.77, gain: 0.42, partials: BELL });
-    voices(out, { notes: [329.63], gain: 0.1, attack: 0.3, hold: 0.2, release: 1.2 });
-    hall(out, { mix: 0.35, room: 0.8 });
-  } },
-  discovery: { seconds: 5.6, loudness: -23, make(out) {
-    voices(out, { notes: [146.83, 220, 293.66, 369.99, 440], gain: 0.8, attack: 1.5, hold: 0.9, release: 2.4 });
-    strike(out, { at: 1.1, freq: 1174.66, gain: 0.05, partials: BELL });
-    strike(out, { at: 1.45, freq: 1760, gain: 0.035, partials: BELL });
-    hall(out, { mix: 0.5, room: 0.86 });
-  } },
   victory: { seconds: 6.8, loudness: -26, make(out) {
     strike(out, { freq: 73.42, gain: 0.4, partials: GONG });
     noise(out, { gain: 1.6, cutoff: 150, attack: 0.004, decay: 0.16 });
@@ -118,6 +146,39 @@ const SOUNDS = {
     noise(out, { gain: 0.5, cutoff: 90, attack: 1.5, decay: 2.5 });
     voices(out, { notes: [73.42, 77.78, 110, 155.56], gain: 0.75, attack: 0.6, hold: 1.8, release: 4, brightness: 0.35, glide: -0.18 });
     hall(out, { mix: 0.45, room: 0.88 });
+  } },
+  // "DOOooonnn": now I'm where?
+  place: { seconds: 6, loudness: -21, make(out) {
+    noise(out, { gain: 3, cutoff: 170, attack: 0.003, decay: 0.13 });
+    toll(out, { notes: [55, 110], gain: 0.9, decay: 1.9, open: 1300, closed: 130, closing: 0.55, knock: 5, sag: 0.6, spread: 14 });
+    voices(out, { notes: [155.56, 164.81], gain: 0.16, attack: 2.2, hold: 0.3, release: 2.8, brightness: 0.2, glide: -0.12 }); // two notes rubbing together
+    hall(out, { mix: 0.4, room: 0.88 });
+  } },
+  // the same idea in metal: a great gong, with a sour note in it
+  "place-2": { seconds: 6, loudness: -21, make(out) {
+    noise(out, { gain: 4, cutoff: 130, attack: 0.003, decay: 0.2 });
+    strike(out, { freq: 61.74, gain: 0.6, partials: GONG });
+    strike(out, { at: 0.05, freq: 87.31, gain: 0.3, partials: GONG.slice(0, 5) });
+    toll(out, { notes: [61.74], gain: 0.5, decay: 1.6, open: 700, closed: 120, closing: 0.4, knock: 4, sag: 0.5 });
+    noise(out, { at: 0.8, gain: 0.5, cutoff: 260, attack: 1.4, decay: 1.2 });
+    hall(out, { mix: 0.5, room: 0.89 });
+  } },
+  // a pull, then one low, muted note
+  remember: { seconds: 3.6, loudness: -24, make(out) {
+    pull(out, { until: 0.34, length: 0.34, gain: 1.1, cutoff: 420 });
+    noise(out, { at: 0.34, gain: 0.8, cutoff: 190, attack: 0.004, decay: 0.07 });
+    toll(out, { at: 0.34, notes: [73.42, 146.83], gain: 0.6, decay: 0.95, open: 800, closed: 150, closing: 0.28, sag: 0.25, spread: 8 });
+    toll(out, { at: 0.36, notes: [155.56], gain: 0.13, decay: 1.2, attack: 0.25, open: 400, closed: 200, closing: 0.6, copies: 2 }); // a shadow a half step above
+    hall(out, { mix: 0.42, room: 0.85 });
+  } },
+  // two slow heartbeats, and breath
+  "remember-2": { seconds: 3.6, loudness: -24, make(out) {
+    for (const [at, level] of [[0.03, 1], [0.42, 0.7]]) {
+      noise(out, { at, gain: 1.6 * level, cutoff: 150, attack: 0.005, decay: 0.08 });
+      toll(out, { at, notes: [65.41], gain: 0.75 * level, decay: 0.38, open: 420, closed: 120, closing: 0.12, knock: 5, copies: 2 });
+    }
+    voices(out, { notes: [130.81, 138.59, 196], gain: 0.2, attack: 1, hold: 0.2, release: 2, brightness: 0.25, glide: -0.2 });
+    hall(out, { mix: 0.42, room: 0.86 });
   } }
 };
 
