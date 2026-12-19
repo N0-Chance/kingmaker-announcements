@@ -2,7 +2,7 @@
   "id": "kingmaker-announcements",
   "title": "Kingmaker Announcements",
   "description": "<p>Cinematic on-screen announcements for Pathfinder 2e Kingmaker. One macro lets the GM tell the table that someone has joined the Kingdom, that a place has been discovered, or that an NPC will remember that.</p>",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.369"
@@ -46,6 +46,6 @@
   ],
   "url": "https://github.com/N0-Chance/kingmaker-announcements",
   "manifest": "https://github.com/N0-Chance/kingmaker-announcements/releases/latest/download/module.json",
-  "download": "https://github.com/N0-Chance/kingmaker-announcements/releases/download/v0.7.0/module.zip",
+  "download": "https://github.com/N0-Chance/kingmaker-announcements/releases/download/v0.8.0/module.zip",
   "license": "LICENSE"
 }
