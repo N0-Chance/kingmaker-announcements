@@ -6,7 +6,7 @@ import { registerPresets } from "./presets.js";
 import { migrateSoundSettings, playSound, preloadSounds, registerSoundSettings } from "./sounds.js";
 import { SoundWindow } from "./sound-window.js";
 
-const SCRIPT_VERSION = "0.3.0"; // kept in step with module.json by tools/release.sh
+const SCRIPT_VERSION = "0.4.0"; // kept in step with module.json by tools/release.sh
 const QUERY = `${MODULE_ID}.show`;
 const REPLY_TIMEOUT_MS = 5000;
 
