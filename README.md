@@ -13,6 +13,19 @@ Made for Foundry v14 with the PF2e system.
 | **Place Discovered** | Pale text between two thin lines, with an optional line below | **The Stag Lord's Fort** / *The Greenbelt* |
 | **Remembered** | A small, quiet line near the top of the screen | Jubilost will remember that |
 
+## Installation
+
+This module isn't listed in Foundry's package browser, so searching for it there won't find it. Install it with its manifest URL instead:
+
+1. On Foundry's setup screen, open **Add-on Modules** and click **Install Module**.
+2. Paste this into the **Manifest URL** box at the bottom, then click **Install**:
+   ```
+   https://github.com/N0-Chance/kingmaker-announcements/releases/latest/download/module.json
+   ```
+3. Open your world, go to **Manage Modules** in the settings, and turn on **Kingmaker Announcements**.
+
+Updates work as usual: Foundry's update button gets new versions from here.
+
 ## Using it
 
 1. The first time I load a world with the module on, it adds an **Announce** macro to the Macros folder. Drag it to the hotbar.
