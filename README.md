@@ -49,6 +49,6 @@ announce({
 
 Only a GM can make announcements.
 
-## Credits
+## License and credits
 
-The font is [Cinzel](https://github.com/NDISCOVER/Cinzel), under the SIL Open Font License (`fonts/Cinzel-OFL.txt`).
+The code and the sounds in `sounds/` are under the [MIT License](LICENSE). The font is [Cinzel](https://github.com/NDISCOVER/Cinzel), under the SIL Open Font License (`fonts/Cinzel-OFL.txt`).
