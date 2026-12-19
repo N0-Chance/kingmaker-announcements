@@ -4,7 +4,7 @@ import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
 import { registerPresets } from "./presets.js";
 
-const SCRIPT_VERSION = "0.2.1"; // kept in step with module.json by tools/release.sh
+const SCRIPT_VERSION = "0.3.0"; // kept in step with module.json by tools/release.sh
 const QUERY = `${MODULE_ID}.show`;
 const REPLY_TIMEOUT_MS = 5000;
 
