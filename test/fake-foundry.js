@@ -15,8 +15,15 @@ globalThis.listening = name => hooks[name]?.length ?? 0;
 globalThis.seen = { queries: [], sounds: [], preloads: [], chat: [], macros: [], notices: [] };
 globalThis.CONFIG = { queries: {} };
 
+const flagsOf = flags => ({ flags, getFlag(ns, key) { return this.flags[ns]?.[key]; } });
 const user = (id, name, isGM, active = true) => ({
-  id, name, isGM, active,
+  id, name, isGM, active, ...flagsOf({}),
+  async update(changes) {
+    for (const [path, value] of Object.entries(changes)) {
+      const keys = path.split("."), last = keys.pop();
+      keys.reduce((node, key) => node[key] ??= {}, this)[last] = value;
+    }
+  },
   async query(query, data, options) {
     seen.queries.push({ to: id, query, data, options });
     if (globalThis.deaf?.includes(id)) throw new Error("timed out");
@@ -42,7 +49,7 @@ globalThis.game = {
   },
   i18n: { localize, format: (key, data) => localize(key).replace(/\{(\w+)\}/g, (_, k) => data[k]) },
   audio: {
-    locked: params.has("locked"), globalMute: params.has("muted"),
+    locked: params.has("locked"), unlock: new Promise(resolve => { globalThis.unlockAudio = () => { game.audio.locked = false; resolve(); }; }), globalMute: params.has("muted"),
     interface: {
       currentTime: 0, destination: "speakers",
       createGain: () => ({ gain: { value: null, setValueAtTime(value) { this.value = value; } }, connect(to) { this.to = to; }, disconnect() { this.to = null; } })
@@ -50,7 +57,27 @@ globalThis.game = {
   },
   pf2e: { settings: { tokens: { nameVisibility: true } } }
 };
-globalThis.canvas = { tokens: { controlled: [] } };
+globalThis.canvas = { tokens: { controlled: [] }, scene: null };
+globalThis.makeScene = (id, onLoad, more = {}) => ({ id, name: `Scene ${id}`, active: true, ...flagsOf({ "kingmaker-announcements": { onLoad } }), ...more });
+/** What Foundry does when a browser shows a scene, shows it again, or changes level. */
+globalThis.enter = scene => { canvas.scene = scene; fire("canvasInit"); fire("canvasReady"); };
+/** Open a scene's settings: only the tab that matters here. `save` does what Save Changes does to the form. */
+globalThis.openSceneConfig = scene => {
+  const app = Object.assign(new EventTarget(), { id: `SceneConfig-${scene.id}`, document: scene, element: document.createElement("form") });
+  app.element.className = "application scene-config standard-form";
+  app.element.style.cssText = "position:absolute;left:380px;top:90px;width:600px;z-index:90;padding:1rem;background:#15131a";
+  app.draw = () => { app.element.innerHTML = '<div class="tab active standard-form" data-tab="misc" style="display:flex;flex-direction:column;gap:1rem"></div>'; fire("renderSceneConfig", app, app.element); };
+  app.save = () => {
+    const field = app.element.querySelector("[name]");
+    if (app.element.querySelectorAll("[name]").length !== 1 || field.dataset.dtype !== "JSON") throw new Error("only one field may be saved");
+    const [, ns, key] = field.name.split(".");
+    scene.flags[ns][key] = JSON.parse(field.value);
+    app.element.remove(); app.dispatchEvent(new Event("close"));
+  };
+  document.body.append(app.element);
+  app.draw();
+  return app;
+};
 const notice = kind => message => { seen.notices.push({ kind, message }); };
 globalThis.ui = { notifications: { info: notice("info"), warn: notice("warn"), error: notice("error") } };
 globalThis.ChatMessage = { create: async data => { seen.chat.push(data); } };

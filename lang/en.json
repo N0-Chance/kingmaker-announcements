@@ -112,6 +112,20 @@
       "Everything": "Everything",
       "Insisted": "\"Make sure\" ones",
       "LoudnessHint": "For players whose Interface volume is lower than this, announcements play as if it were here. 0 is off. Players at zero still hear nothing."
+    },
+    "Scene": {
+      "Legend": "Announcement",
+      "None": "Nothing is announced when players arrive here.",
+      "Choose": "Choose an Announcement",
+      "Change": "Change",
+      "Remove": "Remove",
+      "Use": "Use for This Scene",
+      "WindowTitle": "Announcement for {name}",
+      "When": "Show it",
+      "First": "The first time each player arrives",
+      "Always": "Every time they arrive",
+      "Again": "Show it to everyone once more",
+      "Hint": "Each player sees it as the scene loads for them. You see it too if this is the active scene. Changes are kept when you save the scene."
     }
   }
 }

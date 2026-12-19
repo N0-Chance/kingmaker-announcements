@@ -36,8 +36,19 @@ export class AnnounceWindow extends ApplicationV2 {
   #appliedSound = null; // the sound it chose, to tell the GM's own choice apart
   #hiddenName = null; // a token's name that players can't see, once it has been filled in
 
-  constructor({ announce, preview, ...options }) {
+  #forScene;
+
+  /**
+   * @param {object} options
+   * @param {(announcement: object) => void} options.announce
+   * @param {(announcement: object) => void} options.preview
+   * @param {{name: string, current: object | null}} [options.forScene] compose for a scene instead of sending now:
+   *   leaves out who it is for and the chat log, and starts from the scene's current announcement or name
+   */
+  constructor({ announce, preview, forScene, ...options }) {
+    if (forScene) options.window = { ...AnnounceWindow.DEFAULT_OPTIONS.window, title: game.i18n.format("KMA.Scene.WindowTitle", { name: forScene.name }) };
     super(options);
+    this.#forScene = forScene;
     this.#announce = announce;
     this.#preview = preview;
   }
@@ -83,12 +94,11 @@ export class AnnounceWindow extends ApplicationV2 {
         el("div", { className: "kma-text-buttons" }, f.save, f.reset)),
       this.#sound.row,
       this.#sound.fileRow,
-      group(L("Audience"), [f.audience]),
-      f.players,
-      group(L("Options"), [tick(f.insist, L("Insist"), L("InsistHint")), tick(f.chat, L("Chat"))]),
+      ...(this.#forScene ? [] : [group(L("Audience"), [f.audience]), f.players]),
+      group(L("Options"), [tick(f.insist, L("Insist"), L("InsistHint")), ...(this.#forScene ? [] : [tick(f.chat, L("Chat"))])]),
       el("footer", { className: "form-footer" },
         f.previewButton,
-        button("announce", "fa-solid fa-bullhorn", L("Announce"), "submit")));
+        this.#forScene ? button("announce", "fa-solid fa-check", game.i18n.localize("KMA.Scene.Use"), "submit") : button("announce", "fa-solid fa-bullhorn", L("Announce"), "submit")));
 
     f.style.addEventListener("change", () => { this.#showStyle(); this.#listPresets(); });
     f.preset.addEventListener("change", () => { this.#usePreset(f.preset.value); this.#apply(); });
@@ -102,9 +112,15 @@ export class AnnounceWindow extends ApplicationV2 {
     f.previewButton.addEventListener("click", () => this.#submit("preview"));
     form.addEventListener("submit", event => { event.preventDefault(); this.#submit("announce"); });
 
+    if (this.#forScene) f.style.value = this.#forScene.current?.style ?? "place";
     this.#showStyle();
     this.#listPresets();
-    this.useSelectedToken();
+    if (!this.#forScene) this.useSelectedToken();
+    else if (this.#forScene.current) this.#load(this.#forScene.current);
+    else {
+      f.name.value = this.#forScene.name;
+      this.#nameTyped();
+    }
     return form;
   }
 
@@ -129,6 +145,22 @@ export class AnnounceWindow extends ApplicationV2 {
     this.#hiddenName = isNameHidden(token) ? token.name : null;
     this.#fields.name.value = token.name;
     this.#nameTyped();
+  }
+
+  /** Show an existing announcement, under the preset it came from if that can still be recognised. */
+  #load(announcement) {
+    const f = this.#fields, { readyMade, mine } = presetsFor(announcement.style);
+    const nameFor = preset => nameIn(preset.text, announcement.text) ?? "";
+    const isFrom = preset => LINES.every(key => fill(preset[key], nameFor(preset)) === announcement[key]);
+    const matches = [...mine, ...readyMade].filter(isFrom);
+    const preset = matches.find(({ sound }) => sound === announcement.sound) ?? matches[0];
+    if (preset) this.#usePreset(preset.id);
+    f.name.value = nameFor(this.#preset);
+    this.#apply();
+    for (const key of LINES) f[key].value = announcement[key];
+    this.#sound.value = { choice: announcement.sound, file: announcement.soundFile };
+    f.insist.checked = announcement.insist;
+    this.#update();
   }
 
   #playerBoxes() {
@@ -313,6 +345,11 @@ export class AnnounceWindow extends ApplicationV2 {
     if (unfinished) return this.#warnUnfinished();
     if (action === "preview") return this.#preview(announcement);
 
+    if (this.#forScene) {
+      this.#announce(announcement);
+      this.close();
+      return;
+    }
     const users = f.audience.value === "chosen" ? [...f.players.querySelectorAll("input:checked")].map(box => box.value) : undefined;
     if (users && !users.length) return ui.notifications.warn(L("NeedsPlayers"));
     this.#announce({ ...announcement, users, chat: f.chat.checked });

@@ -246,6 +246,12 @@
 .kma-form .kma-sound-grid .form-group > label { flex: 0 0 4.5rem; }
 .kma-form .kma-sound-grid .kma-loudness .form-group > label { flex-basis: 9rem; }
 
+/* ---------- A scene's settings ---------- */
+
+.kma-scene [hidden] { display: none; }
+.kma-scene .kma-scene-summary { margin: 0; overflow-wrap: anywhere; }
+.kma-scene .kma-scene-buttons { display: flex; gap: 0.5rem; }
+
 /* ---------- Chat record ---------- */
 
 .kma-card {

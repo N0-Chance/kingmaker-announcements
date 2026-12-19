@@ -3,6 +3,7 @@ import { clean } from "./announcement.js";
 import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
 import { registerLoudnessSettings } from "./loudness.js";
+import { registerSceneAnnouncements } from "./scene.js";
 import { registerPresets } from "./presets.js";
 import { migrateSoundSettings, playSound, preloadSounds, registerSoundSettings } from "./sounds.js";
 
@@ -125,6 +126,7 @@ async function createMacro() {
 Hooks.once("init", () => {
   registerSettings();
   registerPresets(preloadSounds);
+  registerSceneAnnouncements({ show });
   CONFIG.queries[QUERY] = onQuery;
   game.modules.get(MODULE_ID).api = { open, announce };
 });

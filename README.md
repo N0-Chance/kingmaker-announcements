@@ -42,6 +42,12 @@ A preset keeps its sound too. Your presets are listed under **My presets** for t
 
 You can change a ready-made preset the same way, for example to give it its own sound. Yours takes its place, and the bin brings the original back.
 
+### When players arrive at a scene
+
+A scene can announce itself. Open the scene's settings, go to the **Miscellaneous** tab, and click **Choose an Announcement**. The same window opens, with your presets and sounds, starting with the scene's name as a Place Discovered. Click **Use for This Scene**, then save the scene.
+
+It is shown to each player as the scene loads for them, either the first time only or every time. If you change the words, everyone sees it once more, unless you untick that. As a GM, you see it when the scene is the active one, not while you're just looking around.
+
 ### Other options
 
 It can also be shown to chosen players only, and recorded in the chat log. Announcements made close together play one after another, and they never block clicks.

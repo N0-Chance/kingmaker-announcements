@@ -65,12 +65,14 @@ export function announcementFile({ style, sound, soundFile: file }) {
   return isAvailable(sound) ? srcOf(sound) : defaultFile(style);
 }
 
+export function preloadSound(src) {
+  foundry.audio.AudioHelper.preloadSound(src).catch(err => console.warn(`${MODULE_ID} | could not load ${src}`, err));
+}
+
 /** Fetch every sound in use ahead of time, including those of saved presets, so none of them starts late. */
 export function preloadSounds() {
   const presets = Object.keys(STYLES).flatMap(style => savedPresets(style).map(preset => announcementFile({ style, ...preset })));
-  for (const src of new Set([...Object.keys(STYLES).map(defaultFile), ...presets])) {
-    foundry.audio.AudioHelper.preloadSound(src).catch(err => console.warn(`${MODULE_ID} | could not load ${src}`, err));
-  }
+  for (const src of new Set([...Object.keys(STYLES).map(defaultFile), ...presets])) preloadSound(src);
 }
 
 /** @returns {Promise<Sound> | undefined} */

@@ -210,6 +210,59 @@ async function run(browser, name) {
       return seen.sounds.length;
     }, r => r === 0),
 
+    // --- scenes. In these, `go` enters a scene and says how many announcements have been shown so far.
+    ...[
+      ["first time only", "as=p1", "first", [1, 1, 1]],
+      ["every time", "as=p1", "always", [1, 1, 2]]
+    ].map(([label, query, when, want]) => test(`a scene shows its announcement ${label}, and not for redraws or level changes`, `${query}&when=${when}`, async () => {
+      const when = new URLSearchParams(location.search).get("when"), counts = [];
+      await game.settings.set("kingmaker-announcements", "duration", 0.01);
+      const fort = makeScene("fort", { style: "place", text: "The Stag Lord's Fort", sound: "lute", when, id: "v1" }), other = makeScene("other", null);
+      const go = async scene => { enter(scene); await new Promise(r => setTimeout(r, 1250)); return seen.sounds.length; };
+      counts.push(await go(fort), await go(fort)); await go(other); counts.push(await go(fort));
+      return { counts, sound: seen.sounds[0].src, preloaded: seen.preloads.includes("modules/kingmaker-announcements/sounds/lute.ogg"), seenFlag: game.user.flags["kingmaker-announcements"]?.seen ?? null, queries: seen.queries.length };
+    }, r => eq(r.counts, want) && r.sound === own("lute") && r.preloaded && eq(r.seenFlag, when === "first" ? { fort: "v1" } : null) && r.queries === 0)),
+
+    test("a new ID shows a scene's announcement again", "as=p1", async () => {
+      game.user.flags["kingmaker-announcements"] = { seen: { fort: "v1" } };
+      enter(makeScene("fort", { style: "place", text: "Rebuilt", when: "first", id: "v2" }));
+      await onScreen();
+      return document.querySelector(".kma-text").textContent;
+    }, r => r === "Rebuilt"),
+
+    test("passing through a scene shows nothing, and it still counts as unseen", "as=p1", async () => {
+      enter(makeScene("fort", { style: "place", text: "Fort", when: "first", id: "v1" }));
+      await new Promise(r => setTimeout(r, 200));
+      enter(makeScene("other", null));
+      await new Promise(r => setTimeout(r, 1200));
+      return { shown: seen.sounds.length, flags: game.user.flags };
+    }, r => r.shown === 0 && eq(r.flags, {})),
+
+    test("waits for the first click after joining, so the sound isn't lost", "as=p1&locked", async () => {
+      enter(makeScene("fort", { style: "place", text: "Fort", when: "first", id: "v1" }));
+      await new Promise(r => setTimeout(r, 1200));
+      const before = !!document.querySelector(".kma");
+      unlockAudio();
+      await onScreen();
+      return { before, sounds: seen.sounds.length };
+    }, r => !r.before && r.sounds === 1),
+
+    test("a GM sees it only when the scene is active, including on activating the one they're in", "", async () => {
+      const fort = makeScene("fort", { style: "place", text: "Fort", when: "first", id: "v1" }, { active: false });
+      enter(fort);
+      await new Promise(r => setTimeout(r, 1200));
+      const looking = seen.sounds.length;
+      fort.active = true; fire("updateScene", fort, { active: true });
+      await onScreen();
+      return { looking, active: seen.sounds.length };
+    }, r => r.looking === 0 && r.active === 1),
+
+    test("ignores a scene with no announcement or a broken one", "as=p1", async () => {
+      for (const [i, data] of [undefined, null, {}, "x", { style: "nope", text: "x" }, { style: "dire", text: "" }].entries()) enter(makeScene(`s${i}`, data));
+      await new Promise(r => setTimeout(r, 1200));
+      return seen.sounds.length;
+    }, r => r === 0),
+
     // --- chat
     test("chat record follows each style's default and escapes HTML", "", async () => {
       await api.announce({ style: "remember", text: "quiet" });
@@ -453,6 +506,59 @@ async function run(browser, name) {
   await page.click(".kma-defaults");
   await field("bannerChoice").waitFor();
   await expect("sounds: shows what was saved", Promise.all([value("bannerChoice"), value("bannerVolume"), value("rememberSound")]), ["war-horns", "50", "worlds/mine.ogg"]);
+
+  // --- a scene's settings
+  await visit(page, CSS);
+  const inScene = part => page.locator(`.scene-config .kma-scene ${part}`);
+  const stored = () => page.evaluate(() => fort.getFlag("kingmaker-announcements", "onLoad"));
+  const reopen = () => page.evaluate(() => { panel?.save(); globalThis.panel = openSceneConfig(fort); });
+  await page.evaluate(() => { globalThis.fort = makeScene("fort", null, { name: "Map 12", navName: "The Stag Lord's Fort" }); globalThis.panel = openSceneConfig(fort); });
+  await expect("scene: starts with nothing to show", Promise.all([inScene(".kma-scene-summary").textContent(), inScene(".kma-scene-remove").isVisible(), inScene("select").isVisible()]), ["Nothing is announced when players arrive here.", false, false]);
+  await page.click(".kma-scene-choose");
+  await field("text").waitFor();
+  await expect("scene: suggests a place, named as players know it", Promise.all([value("style"), value("text")]), ["place", "The Stag Lord's Fort"]);
+  await expect("scene: leaves out who it's for and the chat log", Promise.all([field("audience").count(), field("chat").count(), page.locator(".kma-announce").textContent()]), [0, 0, " Use for This Scene"]);
+  await field("below").fill("The Greenbelt");
+  await sound("Doom Horn");
+  await field("insist").check();
+  await picture("scene-choose");
+  await page.click(".kma-announce");
+  await page.waitForFunction(() => !document.querySelector(".kma-window"));
+  await expect("scene: shows what was chosen, and sends nothing", Promise.all([inScene(".kma-scene-summary").textContent(), page.evaluate(() => seen.queries.length)]), ["Place Discovered: The Stag Lord's Fort / The Greenbelt", 0]);
+  await expect("scene: nothing is kept until the scene is saved", stored(), null);
+  await page.evaluate(() => panel.draw());
+  await expect("scene: a redraw of the panel doesn't lose it", inScene(".kma-scene-summary").textContent(), "Place Discovered: The Stag Lord's Fort / The Greenbelt");
+  if (pictures) await page.locator(".scene-config").screenshot({ path: path.join(pictures, `${name}-window-scene.png`) });
+  await reopen();
+  const { id: firstId, ...first } = await stored();
+  check(`${name} window: scene: saves everything`, eq(first, { style: "place", text: "The Stag Lord's Fort", above: "", below: "The Greenbelt", sound: "doom-horn", soundFile: "", insist: true, when: "first" }) && !!firstId, first);
+  await page.click(".kma-scene-choose");
+  await field("text").waitFor();
+  await expect("scene: changing it starts from what was saved", Promise.all([value("text"), value("below"), value("sound"), field("insist").isChecked()]), ["The Stag Lord's Fort", "The Greenbelt", "doom-horn", true]);
+  await page.click(".kma-announce");
+  await page.waitForFunction(() => !document.querySelector(".kma-window"));
+  await expect("scene: the same words don't count as news", inScene("input[type=checkbox]").isChecked(), false);
+  await reopen();
+  await expect("scene: so players who saw it stay done", stored().then(s => s.id === firstId), true);
+  await page.click(".kma-scene-choose");
+  await field("style").selectOption("banner");
+  await preset("… defeated");
+  await field("name").fill("The Stag Lord");
+  await page.click(".kma-announce");
+  await page.waitForFunction(() => !document.querySelector(".kma-window"));
+  await expect("scene: different words do", inScene("input[type=checkbox]").isChecked(), true);
+  await reopen();
+  await expect("scene: so everyone sees the new one", stored().then(s => [s.text, s.id === firstId]), ["The Stag Lord defeated", false]);
+  await page.click(".kma-scene-choose");
+  await field("text").waitFor();
+  await expect("scene: finds the preset it came from", Promise.all([field("preset").locator("option:checked").textContent(), value("name")]), ["… defeated", "The Stag Lord"]);
+  await page.evaluate(() => { panel.element.querySelector("select").value = "always"; panel.element.querySelector("select").dispatchEvent(new Event("change")); panel.save(); });
+  await page.waitForFunction(() => !document.querySelector(".kma-window"));
+  await expect("scene: closing the panel closes the window with it", stored().then(s => s.when), "always");
+  await page.evaluate(() => { globalThis.panel = openSceneConfig(fort); });
+  await inScene(".kma-scene-remove").click();
+  await page.evaluate(() => panel.save());
+  await expect("scene: can be removed", stored(), null);
   await page.close();
   await tests;
 }
