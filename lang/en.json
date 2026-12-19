@@ -39,6 +39,9 @@
       "Chosen": "Chosen players",
       "Offline": "offline",
       "NoPlayers": "This world has no player accounts.",
+      "Options": "Options",
+      "Insist": "Make sure they hear this",
+      "InsistHint": "Plays loud enough to notice for players who turned their Interface volume down. Set how loud under Defaults. Players at zero still hear nothing.",
       "Chat": "Record in chat",
       "Preview": "Preview (Only Me)",
       "Announce": "Announce",
@@ -104,7 +107,11 @@
         "rpg-victory": "Enemy Felled",
         "rpg-death": "You Died"
       },
-      "DefaultsHint": "Presets without their own sound use these. The volume is for everything of that type."
+      "DefaultsHint": "Presets without their own sound use these. The volume is for everything of that type.",
+      "Loudness": "Minimum loudness",
+      "Everything": "Everything",
+      "Insisted": "\"Make sure\" ones",
+      "LoudnessHint": "For players whose Interface volume is lower than this, announcements play as if it were here. 0 is off. Players at zero still hear nothing."
     }
   }
 }

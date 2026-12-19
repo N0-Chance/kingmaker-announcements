@@ -5,8 +5,13 @@ const lang = await (await fetch("../lang/en.json")).json();
 const version = params.get("version") ?? (await (await fetch("../module.json")).json()).version;
 
 const hooks = {};
-globalThis.Hooks = { once: (name, fn) => (hooks[name] ??= []).push(fn), on: (name, fn) => (hooks[name] ??= []).push(fn) };
-globalThis.fire = name => (hooks[name] ?? []).forEach(fn => fn());
+globalThis.Hooks = {
+  once: (name, fn) => (hooks[name] ??= []).push(fn),
+  on: (name, fn) => { (hooks[name] ??= []).push(fn); return fn; },
+  off: (name, fn) => { hooks[name] = hooks[name].filter(other => other !== fn); }
+};
+globalThis.fire = (name, ...args) => (hooks[name] ?? []).forEach(fn => fn(...args));
+globalThis.listening = name => hooks[name]?.length ?? 0;
 globalThis.seen = { queries: [], sounds: [], preloads: [], chat: [], macros: [], notices: [] };
 globalThis.CONFIG = { queries: {} };
 
@@ -21,7 +26,7 @@ const user = (id, name, isGM, active = true) => ({
 const people = [user("gm", "Chance", true), user("p1", "Alice", false), user("p2", "Bob", false), user("p3", "Cleo", false, false)];
 const users = { contents: people, filter: fn => people.filter(fn), get: id => people.find(u => u.id === id), activeGM: people[0] };
 
-const values = { "core.photosensitiveMode": params.has("calm"), ...JSON.parse(params.get("saved") ?? "{}") };
+const values = { "core.globalInterfaceVolume": Number(params.get("slider") ?? 1), "core.photosensitiveMode": params.has("calm"), ...JSON.parse(params.get("saved") ?? "{}") };
 const registered = {}, menus = {};
 const modules = new Map([["kingmaker-announcements", { version, active: true }]]);
 if (params.has("rpg")) modules.set("pf2e-rpg-numbers", { active: true });
@@ -36,7 +41,13 @@ globalThis.game = {
     set: async (ns, key, value) => { values[`${ns}.${key}`] = value; registered[key]?.onChange?.(value); }
   },
   i18n: { localize, format: (key, data) => localize(key).replace(/\{(\w+)\}/g, (_, k) => data[k]) },
-  audio: { locked: params.has("locked") },
+  audio: {
+    locked: params.has("locked"), globalMute: params.has("muted"),
+    interface: {
+      currentTime: 0, destination: "speakers",
+      createGain: () => ({ gain: { value: null, setValueAtTime(value) { this.value = value; } }, connect(to) { this.to = to; }, disconnect() { this.to = null; } })
+    }
+  },
   pf2e: { settings: { tokens: { nameVisibility: true } } }
 };
 globalThis.canvas = { tokens: { controlled: [] } };
@@ -103,5 +114,10 @@ globalThis.foundry = {
       HTMLRangePickerElement: class { constructor({ value, min, max, step }) { return Object.assign(document.createElement("input"), { type: "range", min, max, step, value }); } }
     }
   },
-  audio: { AudioHelper: { play: async (data, push) => { const sound = { ...data, push, stopped: false }; seen.sounds.push(sound); return { stop: () => { sound.stopped = true; } }; }, preloadSound: async src => { seen.preloads.push(src); } } }
+  audio: { Sound: class extends EventTarget {
+    constructor(src, { context }) { super(); Object.assign(this, { src, context, channel: "own", stopped: false }); }
+    async load() { if (this.src.includes("missing")) throw new Error("no such file"); }
+    async play({ volume }) { this.volume = volume; seen.sounds.push(this); }
+    stop() { this.stopped = true; this.dispatchEvent(new Event("stop")); }
+  }, AudioHelper: { inputToVolume: value => value ** 1.5, play: async (data, push) => { const sound = { ...data, push, stopped: false }; seen.sounds.push(sound); return { stop: () => { sound.stopped = true; } }; }, preloadSound: async src => { seen.preloads.push(src); } } }
 };

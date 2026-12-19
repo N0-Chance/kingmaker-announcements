@@ -58,6 +58,17 @@ Pick a sound from the list in the macro's window, and play it to yourself with t
 
 **Defaults** opens a window with the sound each type plays when a preset doesn't have its own, and the volume of each type. Each player's own Interface volume applies on top.
 
+### Players who turned their sound down
+
+Announcements follow each player's Interface volume, so someone who turned that down because of the dice could miss them. There are two ways around that, and **Defaults** has a slider for each:
+
+- **Everything** sets a minimum loudness for all announcements. It starts at 0, which is off.
+- **"Make sure" ones** sets a higher minimum for announcements with **Make sure they hear this** ticked. The tick is saved with the preset.
+
+For a player whose Interface volume is below the minimum, the announcement plays as if it were at the minimum. Nothing else they hear changes. A player at zero, or who has muted Foundry, still hears nothing. It's polite to tell your players if you use this.
+
+### The list
+
 | Group | Sounds |
 |---|---|
 | **Triumph** | Victory, War Horns, War Drums, Homecoming |
@@ -80,6 +91,7 @@ announce({
   text: "Kingdom Level 5",
   below: "The Stolen Lands take notice",
   sound: "war-horns", // optional: a file name from the sounds folder; the type's default if left out
+  insist: true, // optional: make sure players who turned their sound down hear it
   users: ["Alice"], // optional: user names or IDs; everyone if left out
   chat: true // optional: each type has its own default
 });

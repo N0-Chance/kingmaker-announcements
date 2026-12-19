@@ -52,6 +52,7 @@ export class AnnounceWindow extends ApplicationV2 {
       text: el("textarea", { id: id("text"), name: "text", rows: 2, maxLength: MAX_LENGTH }),
       below: el("input", { id: id("below"), name: "below", type: "text", maxLength: MAX_LENGTH, autocomplete: "off", placeholder: L("BelowExample") }),
       audience: el("select", { id: id("audience"), name: "audience" }, new Option(L("Everyone"), "everyone"), new Option(L("Chosen"), "chosen")),
+      insist: el("input", { id: id("insist"), name: "insist", type: "checkbox" }),
       chat: el("input", { id: id("chat"), name: "chat", type: "checkbox" })
     };
     f.warning = el("p", { className: "hint kma-warning", hidden: true });
@@ -62,12 +63,13 @@ export class AnnounceWindow extends ApplicationV2 {
     f.reset = button("reset", "fa-solid fa-rotate-left", L("Reset"));
     f.previewButton = button("preview", "fa-solid fa-eye", L("Preview"));
 
+    const tick = (box, label, tooltip) => { const node = el("label", { className: "checkbox" }, box, ` ${label}`); if (tooltip) node.dataset.tooltip = tooltip; return node; };
     const defaults = button("defaults", "fa-solid fa-sliders", L("Defaults"));
     defaults.dataset.tooltip = L("DefaultsHint");
     defaults.addEventListener("click", () => this.#openDefaults());
     this.#sound = new SoundChooser({
       id: id("sound"), choiceName: "sound", fileName: "soundFile", extras: [defaults],
-      resolve: ({ choice, file }) => ({ src: announcementFile({ style: f.style.value, sound: choice, soundFile: file }), volume: soundSettings(f.style.value).volume })
+      resolve: ({ choice, file }) => ({ src: announcementFile({ style: f.style.value, sound: choice, soundFile: file }), volume: soundSettings(f.style.value).volume, insist: f.insist.checked })
     });
 
     const form = el("form", { className: "kma-form standard-form", autocomplete: "off" },
@@ -83,7 +85,7 @@ export class AnnounceWindow extends ApplicationV2 {
       this.#sound.fileRow,
       group(L("Audience"), [f.audience]),
       f.players,
-      group(L("Chat"), [f.chat]),
+      group(L("Options"), [tick(f.insist, L("Insist"), L("InsistHint")), tick(f.chat, L("Chat"))]),
       el("footer", { className: "form-footer" },
         f.previewButton,
         button("announce", "fa-solid fa-bullhorn", L("Announce"), "submit")));
@@ -172,10 +174,12 @@ export class AnnounceWindow extends ApplicationV2 {
 
     const own = this.#preset ? LINES.filter(key => (key === "text" ? !this.#isPresetText() : f[key].value !== this.#applied[key])).map(key => [key, f[key].value]) : [];
     const sound = this.#sound.value, isOwnSound = this.#preset && !this.#isAppliedSound(sound);
+    const insist = f.insist.checked, isOwnInsist = this.#preset && insist !== this.#preset.insist;
     this.#usePreset(f.preset.value);
     this.#apply();
     for (const [key, value] of own) f[key].value = value;
     if (isOwnSound) this.#sound.value = sound;
+    if (isOwnInsist) f.insist.checked = insist;
     this.#update();
   }
 
@@ -191,6 +195,7 @@ export class AnnounceWindow extends ApplicationV2 {
     f.delete.hidden = !this.#preset.isSaved;
     this.#sound.value = { choice: this.#preset.sound, file: this.#preset.soundFile };
     this.#appliedSound = this.#sound.value;
+    f.insist.checked = this.#preset.insist;
     f.name.disabled = !LINES.some(key => usesName(this.#preset[key]));
     f.name.placeholder = L(f.name.disabled ? "NameUnused" : "NameExample");
   }
@@ -244,7 +249,7 @@ export class AnnounceWindow extends ApplicationV2 {
   }
 
   async #save() {
-    const f = this.#fields, style = f.style.value, current = this.#preset, { choice: sound, file: soundFile } = this.#sound.value, name = f.name.value.trim();
+    const f = this.#fields, style = f.style.value, current = this.#preset, { choice: sound, file: soundFile } = this.#sound.value, insist = f.insist.checked, name = f.name.value.trim();
     const typed = Object.fromEntries(LINES.map(key => [key, key === "text" || STYLES[style][key] ? f[key].value : ""]));
     const withSlot = Object.fromEntries(LINES.map(key => [key, toTemplate(typed[key], current[key], name)]));
     if (!withSlot.text) return this.#warnUnfinished();
@@ -270,7 +275,7 @@ export class AnnounceWindow extends ApplicationV2 {
     const lines = canChoose && !answer.slot ? typed : withSlot;
     let label = String(answer.label ?? "").trim().slice(0, MAX_LABEL);
     if (!label || (label === suggestion && !current.isSaved)) label = this.#suggestLabel(lines, current); // the suggestion assumed a slot
-    const preset = await savePreset(style, { label, ...lines, sound, soundFile });
+    const preset = await savePreset(style, { label, ...lines, sound, soundFile, insist });
     ui.notifications.info(game.i18n.format("KMA.Preset.Saved", { label }));
     if (f.style.value !== style) return; // the GM moved on to another type while the dialog was open
     this.#listPresets();
@@ -302,7 +307,7 @@ export class AnnounceWindow extends ApplicationV2 {
   #submit(action) {
     const f = this.#fields;
     const { choice: sound, file: soundFile } = this.#sound.value;
-    const announcement = clean({ style: f.style.value, above: f.above.value, text: f.text.value, below: f.below.value, sound, soundFile });
+    const announcement = clean({ style: f.style.value, above: f.above.value, text: f.text.value, below: f.below.value, sound, soundFile, insist: f.insist.checked });
     const template = this.#preset.text, isNameMissing = usesName(template) && f.text.value.trim() === fill(template, "").trim();
     const unfinished = !announcement || isNameMissing || LINES.some(key => usesName(announcement[key]));
     if (unfinished) return this.#warnUnfinished();

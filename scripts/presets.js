@@ -2,7 +2,8 @@ import { MODULE_ID, STYLES } from "./styles.js";
 import { MAX_LENGTH, fill } from "./announcement.js";
 
 /**
- * A preset is { id, label, above, text, below, sound, soundFile }, where {name} in a line marks where the name goes.
+ * A preset is { id, label, above, text, below, sound, soundFile, insist }, where {name} in a line marks where the name goes.
+ * `insist` is whether players who turned their sound down should still hear it (see loudness.js).
  * `sound` is a sound ID, "custom" for the file in `soundFile`, or "standard" for its type's default sound.
  * The GM's own are kept in one hidden world setting, as a list for each announcement type.
  */
@@ -20,9 +21,9 @@ export function labelFor({ above, text, below }, { full = text.trim() === "{name
 }
 
 const isSame = (a, b) => a.toLowerCase() === b.toLowerCase();
-const complete = preset => ({ above: "", below: "", sound: "standard", soundFile: "", ...preset });
+const complete = preset => ({ above: "", below: "", sound: "standard", soundFile: "", insist: false, ...preset });
 
-/** The GM's own, including those that stand in for a ready-made one. Presets saved before 0.6.0 have no sound. */
+/** The GM's own, including those that stand in for a ready-made one. Older ones may lack the newer fields. */
 export const savedPresets = style => (game.settings.get(MODULE_ID, KEY)?.[style] ?? []).map(complete);
 
 /**
@@ -42,11 +43,11 @@ export function presetsFor(style) {
 const store = (style, list) => game.settings.set(MODULE_ID, KEY, { ...game.settings.get(MODULE_ID, KEY), [style]: list });
 
 /** Save a preset, replacing any of the same name and type. */
-export async function savePreset(style, { label, above, text, below, sound, soundFile }) {
+export async function savePreset(style, { label, above, text, below, sound, soundFile, insist }) {
   const list = savedPresets(style);
   const same = list.find(preset => isSame(preset.label, label));
   const line = value => value.trim().slice(0, MAX_LENGTH);
-  const preset = { id: same?.id ?? foundry.utils.randomID(), label, above: line(above), text: line(text), below: line(below), sound, soundFile };
+  const preset = { id: same?.id ?? foundry.utils.randomID(), label, above: line(above), text: line(text), below: line(below), sound, soundFile, insist };
   await store(style, same ? list.map(old => (old === same ? preset : old)) : [...list, preset]);
   return preset;
 }

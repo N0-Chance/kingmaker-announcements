@@ -2,6 +2,7 @@ import { MODULE_ID, STYLES, lookOf } from "./styles.js";
 import { clean } from "./announcement.js";
 import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
+import { registerLoudnessSettings } from "./loudness.js";
 import { registerPresets } from "./presets.js";
 import { migrateSoundSettings, playSound, preloadSounds, registerSoundSettings } from "./sounds.js";
 
@@ -62,6 +63,7 @@ function recordInChat({ style, text, above, below }, recipients) {
  * @param {string} [options.below]  smaller line below (banners only)
  * @param {string} [options.sound]  a sound ID (its file name in sounds/), or "custom" with options.soundFile; the type's default if left out
  * @param {string} [options.soundFile]
+ * @param {boolean} [options.insist]  make sure players who turned their sound down hear it
  * @param {string[]} [options.users] user IDs or names to show it to; everyone if left out
  * @param {boolean} [options.chat]  record it in the chat log; each style has its own default
  */
@@ -103,6 +105,7 @@ function registerSettings() {
     type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.1 }
   });
   registerSoundSettings();
+  registerLoudnessSettings();
   game.settings.register(MODULE_ID, "macroCreated", { scope: "world", config: false, type: Boolean, default: false });
 }
 

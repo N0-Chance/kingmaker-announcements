@@ -1,4 +1,5 @@
 import { MODULE_ID, STYLES } from "./styles.js";
+import { minimumFor, playWithMinimum } from "./loudness.js";
 import { savedPresets } from "./presets.js";
 
 const OWN = `modules/${MODULE_ID}/sounds`;
@@ -73,13 +74,18 @@ export function preloadSounds() {
 }
 
 /** @returns {Promise<Sound> | undefined} */
-function playFile(src, volume) {
+function playFile(src, volume, insist) {
   // Browsers hold sound back until the page is first clicked. Playing it then would be long after the moment.
   if (!volume || game.audio.locked) return;
+  const minimum = minimumFor(insist);
+  if (minimum) return playWithMinimum(src, volume / 100, minimum);
   return foundry.audio.AudioHelper.play({ src, volume: volume / 100, channel: "interface" }, false);
 }
 
-export const playSound = announcement => playFile(announcementFile(announcement), soundSettings(announcement.style).volume);
+export function playSound(announcement) {
+  return Promise.resolve(playFile(announcementFile(announcement), soundSettings(announcement.style).volume, announcement.insist))
+    .catch(err => console.error(`${MODULE_ID} | could not play a sound`, err));
+}
 
 let trying = null; // a promise of the sound being tried out
 
@@ -90,9 +96,9 @@ export async function stopTrying() {
 }
 
 /** Play a sound to this GM only, cutting off the last one tried. */
-export function tryOut(src, volume) {
+export function tryOut({ src, volume, insist = false }) {
   stopTrying();
-  trying = Promise.resolve(playFile(src, volume)).catch(() => { ui.notifications.warn(game.i18n.localize("KMA.Sounds.CantPlay")); });
+  trying = Promise.resolve(playFile(src, volume, insist)).catch(() => { ui.notifications.warn(game.i18n.localize("KMA.Sounds.CantPlay")); });
 }
 
 /** All of these are changed in the sound window (sound-window.js), opened from the announcement window, not in Foundry's settings. */

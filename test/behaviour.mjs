@@ -31,7 +31,7 @@ async function run(browser, name) {
       await api.announce({ style: "banner", text: "Hello", chat: false });
       await onScreen();
       return { to: seen.queries.map(q => q.to), here: !!document.querySelector(".kma-banner"), data: seen.queries[0].data };
-    }, r => eq(r.to, ["p1", "p2"]) && r.here && eq(r.data, { style: "banner", text: "Hello", above: "", below: "", sound: "standard", soundFile: "" })),
+    }, r => eq(r.to, ["p1", "p2"]) && r.here && eq(r.data, { style: "banner", text: "Hello", above: "", below: "", sound: "standard", soundFile: "", insist: false })),
 
     test("goes only to the chosen players, by ID or name", "", async () => {
       await api.announce({ style: "remember", text: "Psst", users: ["Bob"], chat: true });
@@ -75,7 +75,7 @@ async function run(browser, name) {
         lines: ["banner", "dire", "place", "rememberGood", "remember"].map(style => { const { above, below } = clean({ style, text: "t", above: "a", below: "b" }); return above + below; }),
         dire: clean({ style: "dire", text: " a  b ", extra: 1 })
       };
-    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", "", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "", sound: "standard", soundFile: "" })),
+    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", "", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "", sound: "standard", soundFile: "", insist: false })),
 
     test("turns typed text into a preset's text", "", () => {
       const t = logic.toTemplate, joined = "{name} has joined the Kingdom";
@@ -160,6 +160,40 @@ async function run(browser, name) {
       await onScreen();
       return seen.sounds.map(s => [s.src, s.volume]);
     }, r => eq(r, [[want, 0.4]]))),
+
+    // slider is a player's Interface volume as Foundry stores it; 0.5 ** 1.5 is what its slider gives at 50%
+    ...[
+      ["as their own slider says, with no minimum", "slider=0.01", {}, false, null],
+      ["at the minimum, if their slider is lower", "slider=0.01", { minimumLoudness: 50 }, false, 0.5 ** 1.5],
+      ["at their own level, if that is higher", "slider=0.9", { minimumLoudness: 50 }, false, 0.9],
+      ["not at all at zero", "slider=0", { minimumLoudness: 50 }, true, 0],
+      ["not at all with Foundry muted", "slider=0.5&muted", { minimumLoudness: 50 }, true, 0],
+      ["louder when marked to make sure", "slider=0.01", {}, true, 0.5 ** 1.5],
+      ["at the higher of the two minimums", "slider=0.01", { minimumLoudness: 80, insistLoudness: 30 }, true, 0.8 ** 1.5]
+    ].map(([label, query, saved, insist, want]) => test(`a player hears it ${label}`, `as=p1&${query}&insist=${insist}&saved=${settings({ soundsMigrated: true, ...saved })}`, async () => {
+      const insist = new URLSearchParams(location.search).get("insist") === "true";
+      CONFIG.queries["kingmaker-announcements.show"]({ style: "remember", text: "Hello", insist }, { user: game.users.get("gm") });
+      await onScreen();
+      const [sound] = seen.sounds;
+      return { volume: sound.volume, channel: sound.channel, level: sound.destination?.gain.value ?? null };
+    }, r => r.volume === 0.7 && r.channel === (want === null ? "interface" : "own") && (want === null ? r.level === null : Math.abs(r.level - want) < 1e-9))),
+
+    test("a minimum follows the slider while it plays, never above full, and lets go afterward", `as=p1&slider=0.01&saved=${settings({ minimumLoudness: 50 })}`, async () => {
+      const before = listening("globalInterfaceVolumeChanged");
+      CONFIG.queries["kingmaker-announcements.show"]({ style: "banner", text: "Hello" }, { user: game.users.get("gm") });
+      await onScreen();
+      const [sound] = seen.sounds, levels = [], control = sound.destination;
+      for (const own of [1, 0.2, 0, 0.6]) { fire("globalInterfaceVolumeChanged", own); levels.push(control.gain.value); }
+      const during = listening("globalInterfaceVolumeChanged");
+      sound.dispatchEvent(new Event("end"));
+      return { levels, hooks: [before, during, listening("globalInterfaceVolumeChanged")], connected: control.to };
+    }, r => eq(r.levels, [1, 0.5 ** 1.5, 0, 0.6]) && eq(r.hooks, [0, 1, 0]) && r.connected === null),
+
+    test("a file that won't load doesn't stop the announcement or leave anything behind", `as=p1&saved=${settings({ minimumLoudness: 50 })}`, async () => {
+      CONFIG.queries["kingmaker-announcements.show"]({ style: "banner", text: "Hello", sound: "custom", soundFile: "missing.ogg" }, { user: game.users.get("gm") });
+      await onScreen();
+      return { shown: !!document.querySelector(".kma"), sounds: seen.sounds.length, hooks: listening("globalInterfaceVolumeChanged") };
+    }, r => r.shown && r.sounds === 0 && r.hooks === 0),
 
     test("sends the sound along", "", async () => {
       await api.announce({ style: "banner", text: "Hello", sound: "lute" });
@@ -341,13 +375,15 @@ async function run(browser, name) {
   await expect("new lines don't suggest replacing the plain preset", dialog("[name=label]").inputValue(), "For ill or good... / … has joined the Kingdom");
   await dialog("[data-action=close]").click();
   await preset("… owes you one");
+  await field("insist").check();
   await sound("My own file");
   await field("soundFile").fill("worlds/mine.ogg");
   await saveAs();
   await preset("Linzi sings");
   await expect("the file box only shows for your own file", field("soundFile").isVisible(), false);
+  await expect("making sure is off unless the preset says so", field("insist").isChecked(), false);
   await preset("… owes you one");
-  await expect("a preset can keep your own file", Promise.all([value("sound"), value("soundFile"), field("soundFile").isVisible()]), ["custom", "worlds/mine.ogg", true]);
+  await expect("a preset can keep your own file", Promise.all([value("sound"), value("soundFile"), field("soundFile").isVisible(), field("insist").isChecked()]), ["custom", "worlds/mine.ogg", true, true]);
   await page.evaluate(() => { seen.sounds.length = 0; });
   await page.evaluate(() => foundry.applications.instances.get("kingmaker-announcements-window").close());
   await page.evaluate(() => { api.open(); });
@@ -404,12 +440,14 @@ async function run(browser, name) {
   await field("rememberChoice").selectOption({ label: "My own file" });
   await field("rememberSound").fill("worlds/mine.ogg");
   await field("placeChoice").selectOption({ label: "My own file" });
+  await expect("sounds: minimums start at off and 50", Promise.all([value("minimumLoudness"), value("insistLoudness")]), ["0", "50"]);
+  await field("minimumLoudness").fill("20");
   await picture("sounds");
   await expect("sounds: fits a small laptop screen", page.locator(".kma-save-sounds").boundingBox().then(box => box.y + box.height < 768), true);
   await page.click(".kma-save-sounds");
   await page.waitForFunction(() => !document.querySelector(".kma-sound-grid"));
   await expect("sounds: the announcement window shows the new default", field("sound").locator("option").first().textContent(), "Default (War Horns)");
-  await expect("sounds: saves every choice", Promise.all(["bannerChoice", "bannerVolume", "rememberChoice", "rememberSound", "direChoice"].map(get)), ["war-horns", 50, "custom", "worlds/mine.ogg", "standard"]);
+  await expect("sounds: saves every choice", Promise.all(["bannerChoice", "bannerVolume", "rememberChoice", "rememberSound", "direChoice", "minimumLoudness", "insistLoudness"].map(get)), ["war-horns", 50, "custom", "worlds/mine.ogg", "standard", 20, 50]);
   await expect("sounds: no file given means standard", get("placeChoice"), "standard");
   await expect("sounds: closing stops the sound", played().then(list => list.at(-1)[2]), true);
   await page.click(".kma-defaults");

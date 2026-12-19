@@ -11,7 +11,7 @@ export class SoundChooser {
    * @param {string} options.id
    * @param {string} options.choiceName  name of the dropdown
    * @param {string} options.fileName    name of the file box
-   * @param {(value: { choice: string, file: string }) => { src: string, volume: number }} options.resolve what to play
+   * @param {(value: { choice: string, file: string }) => { src: string, volume: number, insist?: boolean }} options.resolve what to play
    * @param {HTMLElement[]} [options.extras] more buttons for the same row
    */
   constructor({ id, choiceName, fileName, resolve, extras = [] }) {
@@ -23,7 +23,7 @@ export class SoundChooser {
     this.picker = foundry.applications.elements.HTMLFilePickerElement.create({ name: fileName, value: "", type: "audio" });
 
     const play = iconButton("play", "fa-solid fa-play", L("Play"));
-    play.addEventListener("click", () => { const { src, volume } = resolve(this.value); tryOut(src, volume); });
+    play.addEventListener("click", () => tryOut(resolve(this.value)));
     this.select.addEventListener("change", () => this.#showFile());
     this.row = group(L("Sound"), [this.select, play, ...extras]);
     this.fileRow = group(L("File"), [this.picker]);

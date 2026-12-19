@@ -39,7 +39,7 @@ const tidy = value => (typeof value === "string" ? value.replace(/\s+/g, " ").tr
 /**
  * Reduce anything, including data from another browser, to a valid announcement: a known style, plain strings of
  * sensible length, and only the lines that style has. An unknown sound is left for sounds.js, which plays the type's default instead.
- * @returns {{style: string, text: string, above: string, below: string, sound: string, soundFile: string} | null} null if there is nothing to show
+ * @returns {{style: string, text: string, above: string, below: string, sound: string, soundFile: string, insist: boolean} | null} null if there is nothing to show
  */
 export function clean(data) {
   if (!data || !Object.hasOwn(STYLES, data.style)) return null;
@@ -49,6 +49,7 @@ export function clean(data) {
   return {
     style: data.style, text, above: style.above ? tidy(data.above) : "", below: style.below ? tidy(data.below) : "",
     sound: tidy(data.sound) || "standard",
-    soundFile: typeof data.soundFile === "string" ? data.soundFile.trim().slice(0, MAX_PATH) : ""
+    soundFile: typeof data.soundFile === "string" ? data.soundFile.trim().slice(0, MAX_PATH) : "",
+    insist: data.insist === true
   };
 }
