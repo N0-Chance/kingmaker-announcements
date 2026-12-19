@@ -12,15 +12,20 @@ const settings = values => encodeURIComponent(JSON.stringify(Object.fromEntries(
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function run(browser, name) {
-  const test = async (label, query, fn, verify) => {
+  // Each test gets a freshly loaded page. A few pages share the list: opening one for each test at once chokes the browser.
+  const waiting = [];
+  const test = (label, query, fn, verify) => { waiting.push({ label, query, fn, verify }); };
+  const worker = async () => {
     const page = await newPage(browser);
-    await visit(page, query);
-    const got = await page.evaluate(fn);
-    check(`${name}: ${label}`, verify(got), got);
+    for (let next; (next = waiting.shift());) {
+      await visit(page, next.query);
+      const got = await page.evaluate(next.fn);
+      check(`${name}: ${next.label}`, next.verify(got), got);
+    }
     await page.close();
   };
 
-  await Promise.all([
+  [
     // --- sending
     test("goes to every other active user, and shows here too", "", async () => {
       await api.announce({ style: "banner", text: "Hello", chat: false });
@@ -192,7 +197,8 @@ async function run(browser, name) {
       const settings = Object.values(game.registered).flatMap(s => [s.name, s.hint, s.label]).filter(Boolean).map(k => game.i18n.localize(k));
       return { errors: seen.notices.filter(n => n.kind === "error").length, missing: /KMA\./.test(labels + settings.join(" ")) };
     }, r => r.errors === 0 && !r.missing)
-  ]);
+  ];
+  const tests = Promise.all(Array.from({ length: 4 }, worker));
 
   // --- the window, used as the GM would
   const page = await newPage(browser, 1280, 800);
@@ -410,6 +416,7 @@ async function run(browser, name) {
   await field("bannerChoice").waitFor();
   await expect("sounds: shows what was saved", Promise.all([value("bannerChoice"), value("bannerVolume"), value("rememberSound")]), ["war-horns", "50", "worlds/mine.ogg"]);
   await page.close();
+  await tests;
 }
 
 await Promise.all(Object.entries(browsers).map(async ([name, launch]) => {

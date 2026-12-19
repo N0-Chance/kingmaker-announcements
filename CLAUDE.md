@@ -22,7 +22,7 @@ Chance's own module for their PF2e Kingmaker table. Foundry v14 and PF2e.
 - When a sound changes, give its file a new name: browsers may keep playing an old cached one.
 
 ## Working on it
-- `npm install` once, then `npm test` (real Chromium and Firefox, about 35 seconds). `VERBOSE=1` lists every check.
+- `npm install` once, then `npm test` (real Chromium and Firefox, about 30 seconds). `VERBOSE=1` lists every check.
 - `node test/looks.mjs <folder>` saves screenshots. Set `FOUNDRY_CSS` to a copy of Foundry's `foundry2.css` to see the window as it really looks.
 - `tools/package.sh` builds the install zip. `tools/release.sh <x.y.z> "<summary>"` releases: **only when Chance asks.**
 - The README is public: first person, with no hostnames or private names. Update it with every user-facing change.
