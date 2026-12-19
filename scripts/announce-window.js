@@ -1,7 +1,10 @@
 import { MODULE_ID, STYLES } from "./styles.js";
 import { MAX_LENGTH, clean, fill, nameIn, toTemplate, usesName } from "./announcement.js";
 import { button, el, group, iconButton } from "./dom.js";
-import { MAX_LABEL, deletePreset, labelFor, readyMadePresets, savePreset, savedPresets } from "./presets.js";
+import { MAX_LABEL, deletePreset, labelFor, presetsFor, savePreset } from "./presets.js";
+import { SoundChooser, soundName } from "./sound-chooser.js";
+import { SoundWindow } from "./sound-window.js";
+import { announcementFile, defaultSound, soundSettings, stopTrying } from "./sounds.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const LINES = ["above", "text", "below"];
@@ -29,6 +32,8 @@ export class AnnounceWindow extends ApplicationV2 {
   #fields;
   #preset = null; // the preset in use
   #applied = {}; // what it put in each line, to tell the GM's own typing apart
+  #sound; // the sound chooser
+  #appliedSound = null; // the sound it chose, to tell the GM's own choice apart
   #hiddenName = null; // a token's name that players can't see, once it has been filled in
 
   constructor({ announce, preview, ...options }) {
@@ -57,6 +62,14 @@ export class AnnounceWindow extends ApplicationV2 {
     f.reset = button("reset", "fa-solid fa-rotate-left", L("Reset"));
     f.previewButton = button("preview", "fa-solid fa-eye", L("Preview"));
 
+    const defaults = button("defaults", "fa-solid fa-sliders", L("Defaults"));
+    defaults.dataset.tooltip = L("DefaultsHint");
+    defaults.addEventListener("click", () => this.#openDefaults());
+    this.#sound = new SoundChooser({
+      id: id("sound"), choiceName: "sound", fileName: "soundFile", extras: [defaults],
+      resolve: ({ choice, file }) => ({ src: announcementFile({ style: f.style.value, sound: choice, soundFile: file }), volume: soundSettings(f.style.value).volume })
+    });
+
     const form = el("form", { className: "kma-form standard-form", autocomplete: "off" },
       group(L("Style"), [f.style]),
       group(L("Preset"), [f.preset, f.delete]),
@@ -66,6 +79,8 @@ export class AnnounceWindow extends ApplicationV2 {
         group(L("Text"), [f.text]),
         f.belowGroup = group(L("Below"), [f.below]),
         el("div", { className: "kma-text-buttons" }, f.save, f.reset)),
+      this.#sound.row,
+      this.#sound.fileRow,
       group(L("Audience"), [f.audience]),
       f.players,
       group(L("Chat"), [f.chat]),
@@ -100,6 +115,11 @@ export class AnnounceWindow extends ApplicationV2 {
     this.#focusNext();
   }
 
+  _onClose(options) {
+    super._onClose(options);
+    stopTrying();
+  }
+
   /** Take the name from the selected token, if exactly one is selected. */
   useSelectedToken() {
     const token = selectedToken();
@@ -124,6 +144,17 @@ export class AnnounceWindow extends ApplicationV2 {
     f.aboveGroup.hidden = !style.above;
     f.belowGroup.hidden = !style.below;
     f.chat.checked = style.chat;
+    this.#nameDefaultSound();
+  }
+
+  #nameDefaultSound() {
+    this.#sound.standardLabel = game.i18n.format("KMA.Window.DefaultSound", { name: soundName(defaultSound(this.#fields.style.value)) });
+  }
+
+  #openDefaults() {
+    const open = foundry.applications.instances.get(SoundWindow.DEFAULT_OPTIONS.id);
+    if (open) return open.bringToFront();
+    new SoundWindow({ onSave: () => this.#nameDefaultSound() }).render({ force: true });
   }
 
   /** Whether the main text is still the preset's, with or without a name filled in. */
@@ -132,25 +163,34 @@ export class AnnounceWindow extends ApplicationV2 {
     return !value.trim() || value === this.#applied.text || nameIn(this.#preset.text, value) !== null;
   }
 
-  /** List the presets of the current type and switch to its first, keeping any lines the GM wrote. */
+  /** List the presets of the current type and switch to its first, keeping any lines and sound the GM chose. */
   #listPresets() {
-    const f = this.#fields, style = f.style.value, saved = savedPresets(style);
+    const f = this.#fields, { readyMade, mine } = presetsFor(f.style.value);
     const options = presets => presets.map(preset => new Option(preset.label, preset.id));
-    f.preset.replaceChildren(el("optgroup", { label: L("ReadyMade") }, ...options(readyMadePresets(style))));
-    if (saved.length) f.preset.append(el("optgroup", { label: L("Mine") }, ...options(saved)));
+    f.preset.replaceChildren(el("optgroup", { label: L("ReadyMade") }, ...options(readyMade)));
+    if (mine.length) f.preset.append(el("optgroup", { label: L("Mine") }, ...options(mine)));
 
     const own = this.#preset ? LINES.filter(key => (key === "text" ? !this.#isPresetText() : f[key].value !== this.#applied[key])).map(key => [key, f[key].value]) : [];
+    const sound = this.#sound.value, isOwnSound = this.#preset && !this.#isAppliedSound(sound);
     this.#usePreset(f.preset.value);
     this.#apply();
     for (const [key, value] of own) f[key].value = value;
+    if (isOwnSound) this.#sound.value = sound;
     this.#update();
   }
 
+  #isAppliedSound({ choice, file }) {
+    return choice === this.#appliedSound.choice && file === this.#appliedSound.file;
+  }
+
+  /** Switch to a preset and its sound. Its text is left to #apply. */
   #usePreset(id) {
-    const f = this.#fields, style = f.style.value, saved = savedPresets(style).find(preset => preset.id === id);
-    this.#preset = saved ?? readyMadePresets(style).find(preset => preset.id === id);
+    const f = this.#fields, { readyMade, mine } = presetsFor(f.style.value);
+    this.#preset = [...readyMade, ...mine].find(preset => preset.id === id);
     f.preset.value = id;
-    f.delete.hidden = !saved;
+    f.delete.hidden = !this.#preset.isSaved;
+    this.#sound.value = { choice: this.#preset.sound, file: this.#preset.soundFile };
+    this.#appliedSound = this.#sound.value;
     f.name.disabled = !LINES.some(key => usesName(this.#preset[key]));
     f.name.placeholder = L(f.name.disabled ? "NameUnused" : "NameExample");
   }
@@ -196,13 +236,20 @@ export class AnnounceWindow extends ApplicationV2 {
     (name.disabled || name.value.trim() ? text : name).focus();
   }
 
+  /** Saving keeps the preset's name if its text is the same or it is the GM's own, and otherwise avoids names in use. */
+  #suggestLabel(lines, current = this.#preset) {
+    if (current.isSaved || LINES.every(key => lines[key].trim() === current[key].trim())) return current.label;
+    const { readyMade, mine } = presetsFor(this.#fields.style.value), label = labelFor(lines);
+    return [...readyMade, ...mine].some(preset => preset.label === label) ? labelFor(lines, { full: true }) : label;
+  }
+
   async #save() {
-    const f = this.#fields, style = f.style.value, current = this.#preset, isMine = !f.delete.hidden, name = f.name.value.trim();
+    const f = this.#fields, style = f.style.value, current = this.#preset, { choice: sound, file: soundFile } = this.#sound.value, name = f.name.value.trim();
     const typed = Object.fromEntries(LINES.map(key => [key, key === "text" || STYLES[style][key] ? f[key].value : ""]));
     const withSlot = Object.fromEntries(LINES.map(key => [key, toTemplate(typed[key], current[key], name)]));
     if (!withSlot.text) return this.#warnUnfinished();
     const canChoose = !!name && LINES.some(key => usesName(withSlot[key]));
-    const suggestion = isMine ? current.label : labelFor(withSlot);
+    const suggestion = this.#suggestLabel(withSlot);
 
     // Foundry turns the content into a string, which keeps attributes but not properties: hence setAttribute
     const input = attributes => { const node = el("input"); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); return node; };
@@ -222,8 +269,8 @@ export class AnnounceWindow extends ApplicationV2 {
 
     const lines = canChoose && !answer.slot ? typed : withSlot;
     let label = String(answer.label ?? "").trim().slice(0, MAX_LABEL);
-    if (!label || (label === suggestion && !isMine)) label = labelFor(lines); // the suggestion assumed a slot
-    const preset = await savePreset(style, { label, ...lines });
+    if (!label || (label === suggestion && !current.isSaved)) label = this.#suggestLabel(lines, current); // the suggestion assumed a slot
+    const preset = await savePreset(style, { label, ...lines, sound, soundFile });
     ui.notifications.info(game.i18n.format("KMA.Preset.Saved", { label }));
     if (f.style.value !== style) return; // the GM moved on to another type while the dialog was open
     this.#listPresets();
@@ -232,14 +279,17 @@ export class AnnounceWindow extends ApplicationV2 {
   }
 
   async #delete() {
-    const style = this.#fields.style.value, { id, label } = this.#preset;
+    const style = this.#fields.style.value, { id, label, isStandIn } = this.#preset;
     const sure = await DialogV2.confirm({
       window: { title: "KMA.Preset.Delete", icon: "fa-solid fa-trash" },
-      content: el("div", {}, el("p", { textContent: game.i18n.format("KMA.Preset.DeleteConfirm", { label }) }))
+      content: el("div", {}, el("p", { textContent: game.i18n.format(isStandIn ? "KMA.Preset.RestoreConfirm" : "KMA.Preset.DeleteConfirm", { label }) }))
     });
     if (!sure) return;
     await deletePreset(style, id);
-    if (this.#fields.style.value === style) this.#listPresets();
+    if (this.#fields.style.value !== style) return;
+    this.#listPresets();
+    const original = isStandIn && presetsFor(style).readyMade.find(preset => preset.label.toLowerCase() === label.toLowerCase());
+    if (original) { this.#usePreset(original.id); this.#apply(); }
   }
 
   /* ---------- Sending ---------- */
@@ -251,7 +301,8 @@ export class AnnounceWindow extends ApplicationV2 {
 
   #submit(action) {
     const f = this.#fields;
-    const announcement = clean({ style: f.style.value, above: f.above.value, text: f.text.value, below: f.below.value });
+    const { choice: sound, file: soundFile } = this.#sound.value;
+    const announcement = clean({ style: f.style.value, above: f.above.value, text: f.text.value, below: f.below.value, sound, soundFile });
     const template = this.#preset.text, isNameMissing = usesName(template) && f.text.value.trim() === fill(template, "").trim();
     const unfinished = !announcement || isNameMissing || LINES.some(key => usesName(announcement[key]));
     if (unfinished) return this.#warnUnfinished();

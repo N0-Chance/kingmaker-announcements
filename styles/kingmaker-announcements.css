@@ -223,7 +223,8 @@
 .kma-form .kma-warning { color: var(--color-level-warning, #e6a23c); }
 .kma-form .kma-text-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .kma-form .kma-text-buttons button { width: auto; }
-.kma-form .kma-icon-button { flex: 0 0 auto; width: auto; }
+.kma-form :is(.kma-icon-button, .kma-defaults) { flex: 0 0 auto; width: auto; }
+.kma-form .form-fields select { min-width: 0; }
 
 .kma-form .kma-players {
   display: flex;
@@ -243,7 +244,6 @@
 .kma-form .kma-sound-grid fieldset { min-width: 0; margin: 0; }
 .kma-form .kma-sound-grid .form-group > label { flex: 0 0 4.5rem; }
 .kma-form .kma-sound-place { grid-column: 1 / -1; } /* so that the two Remembered types sit side by side */
-.kma-form .kma-sound-grid select { min-width: 0; }
 
 /* ---------- Chat record ---------- */
 

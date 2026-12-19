@@ -26,7 +26,7 @@ async function run(browser, name) {
       await api.announce({ style: "banner", text: "Hello", chat: false });
       await onScreen();
       return { to: seen.queries.map(q => q.to), here: !!document.querySelector(".kma-banner"), data: seen.queries[0].data };
-    }, r => eq(r.to, ["p1", "p2"]) && r.here && eq(r.data, { style: "banner", text: "Hello", above: "", below: "" })),
+    }, r => eq(r.to, ["p1", "p2"]) && r.here && eq(r.data, { style: "banner", text: "Hello", above: "", below: "", sound: "standard", soundFile: "" })),
 
     test("goes only to the chosen players, by ID or name", "", async () => {
       await api.announce({ style: "remember", text: "Psst", users: ["Bob"], chat: true });
@@ -70,7 +70,7 @@ async function run(browser, name) {
         lines: ["banner", "dire", "place", "rememberGood", "remember"].map(style => { const { above, below } = clean({ style, text: "t", above: "a", below: "b" }); return above + below; }),
         dire: clean({ style: "dire", text: " a  b ", extra: 1 })
       };
-    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", "", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "" })),
+    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", "", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "", sound: "standard", soundFile: "" })),
 
     test("turns typed text into a preset's text", "", () => {
       const t = logic.toTemplate, joined = "{name} has joined the Kingdom";
@@ -142,6 +142,28 @@ async function run(browser, name) {
       return { ids, problems };
     }, r => !r.problems.length && eq(r.ids.map(id => `${id}.ogg`).sort(), soundFiles)),
 
+    ...[
+      ["its own sound", "", { sound: "war-horns" }, own("war-horns")],
+      ["its own file", "", { sound: "custom", soundFile: "worlds/mine.ogg" }, "worlds/mine.ogg"],
+      ["the type's default without one", "", {}, own("doom-horn")],
+      ["the type's default for an unknown sound", "", { sound: "nope" }, own("doom-horn")],
+      ["the type's default for a sound whose module is off", "", { sound: "rpg-death" }, own("doom-horn")],
+      ["the type's default for no file", "", { sound: "custom" }, own("doom-horn")]
+    ].map(([label, query, extra, want]) => test(`a player hears an announcement with ${label}`, `${query}as=p1&extra=${encodeURIComponent(JSON.stringify(extra))}&saved=${settings({ soundsMigrated: true, bannerChoice: "doom-horn", bannerVolume: 40 })}`, async () => {
+      const extra = JSON.parse(new URLSearchParams(location.search).get("extra"));
+      CONFIG.queries["kingmaker-announcements.show"]({ style: "banner", text: "Hello", ...extra }, { user: game.users.get("gm") });
+      await onScreen();
+      return seen.sounds.map(s => [s.src, s.volume]);
+    }, r => eq(r, [[want, 0.4]]))),
+
+    test("sends the sound along", "", async () => {
+      await api.announce({ style: "banner", text: "Hello", sound: "lute" });
+      return seen.queries[0].data.sound;
+    }, r => r === "lute"),
+
+    test("loads the sounds of saved presets ahead of time, and copes with presets from before they had any", `saved=${settings({ presets: { dire: [{ id: "a", label: "Old", above: "", text: "Old", below: "" }, { id: "b", label: "New", above: "", text: "New", below: "", sound: "whispers", soundFile: "" }] } })}`,
+      () => seen.preloads, r => r.includes(own("whispers")) && r.length === 6 && !r.some(src => src.includes("undefined"))),
+
     test("plays nothing at volume 0", "", async () => {
       await game.settings.set("kingmaker-announcements", "bannerVolume", 0);
       await api.announce({ style: "banner", text: "Hello" });
@@ -165,9 +187,9 @@ async function run(browser, name) {
     test("warns about a stale cached script", "version=9.9.9", () => seen.notices.filter(n => n.kind === "error").length, r => r === 1),
     test("no such warning normally, and every label exists", "", async () => {
       api.open(); await new Promise(r => setTimeout(r, 50));
-      await new game.menus.sounds.type().render();
+      document.querySelector(".kma-defaults").click(); await new Promise(r => setTimeout(r, 50));
       const labels = [...document.querySelectorAll(".kma-window, .kma-window *")].map(n => [n.textContent, n.placeholder].join(" ")).join(" ");
-      const settings = [...Object.values(game.registered), ...Object.values(game.menus)].flatMap(s => [s.name, s.hint, s.label]).filter(Boolean).map(k => game.i18n.localize(k));
+      const settings = Object.values(game.registered).flatMap(s => [s.name, s.hint, s.label]).filter(Boolean).map(k => game.i18n.localize(k));
       return { errors: seen.notices.filter(n => n.kind === "error").length, missing: /KMA\./.test(labels + settings.join(" ")) };
     }, r => r.errors === 0 && !r.missing)
   ]);
@@ -180,7 +202,7 @@ async function run(browser, name) {
   const picture = async file => {
     if (!pictures) return;
     await page.waitForTimeout(400); // let Foundry's button and field transitions finish
-    await page.locator(".kma-window").screenshot({ path: path.join(pictures, `${name}-window-${file}.png`), style: ".kma { display: none !important; }" });
+    await page.locator(".kma-window").last().screenshot({ path: path.join(pictures, `${name}-window-${file}.png`), style: ".kma { display: none !important; }" });
   };
 
   await visit(page, CSS);
@@ -244,6 +266,7 @@ async function run(browser, name) {
   await field("name").fill("Linzi");
   await expect("and takes a new name in every line", lines(), ["Linzi nods...", "Linzi owes you one", ""]);
   await picture("saved");
+  await expect("the window fits a small laptop screen", page.locator(".kma-announce").boundingBox().then(box => box.y + box.height < 768), true);
   await field("text").fill("Linzi owes you two");
   await saveAs();
   await expect("saving again under the same name replaces it", Promise.all([mine(), value("text")]), [["… owes you one"], "Linzi owes you two"]);
@@ -274,6 +297,52 @@ async function run(browser, name) {
   await field("above").fill("You have found");
   await saveAs();
   await expect("a place preset is named after all its lines", mine(), ["You have found / …"]);
+
+  // a sound for each preset
+  const played = () => page.evaluate(() => seen.sounds.map(s => [s.src.split("/").pop(), s.volume, s.stopped]));
+  const sound = label => field("sound").selectOption({ label });
+  await field("style").selectOption("banner");
+  await expect("a ready-made preset starts with the type's default sound", field("sound").locator("option:checked").textContent(), "Default (Victory)");
+  await preset("… has been founded");
+  await sound("War Horns");
+  await page.evaluate(() => { seen.sounds.length = 0; });
+  await page.click(".kma-play");
+  await expect("the play button tries the chosen sound, only here", Promise.all([played(), page.evaluate(() => [seen.sounds[0].push, seen.queries.length])]), [[["war-horns.ogg", 1, false]], [false, 0]]);
+  await picture("sound");
+  await page.click(".kma-save");
+  await expect("saving a ready-made preset with a new sound keeps its name", dialog("[name=label]").inputValue(), "… has been founded");
+  await dialog("[data-action=ok]").click();
+  await page.waitForFunction(() => !document.querySelector(".dialog"));
+  const readyMade = ["… has joined the Kingdom", "… has been founded", "… defeated", "Kingdom Level …"];
+  await expect("it takes the ready-made one's place", Promise.all([labels("Ready-made"), mine(), page.locator(".kma-delete").isVisible()]), [readyMade, ["… owes you one", "Linzi sings"], true]);
+  await preset("… defeated");
+  await expect("another preset goes back to the default sound", value("sound"), "standard");
+  await preset("… has been founded");
+  await expect("and it remembers its own", Promise.all([value("sound"), value("text")]), ["war-horns", "Amiri has been founded"]);
+  await sound("Whispers");
+  await field("style").selectOption("dire");
+  await expect("a sound picked by hand survives changing type", value("sound"), "whispers");
+  await field("style").selectOption("banner");
+  await preset("… has been founded");
+  await page.click(".kma-delete");
+  await expect("deleting it offers the original back", dialog("p").textContent(), 'Delete your version of "… has been founded" and go back to the original?');
+  await dialog("[data-action=yes]").click();
+  await page.waitForFunction(() => document.querySelector(".kma-window [name=sound]").value === "standard");
+  await expect("and brings it back", Promise.all([labels("Ready-made"), field("preset").locator("option:checked").textContent(), page.locator(".kma-delete").isVisible()]), [readyMade, "… has been founded", false]);
+  await preset("… has joined the Kingdom");
+  await field("above").fill("For ill or good...");
+  await page.click(".kma-save");
+  await expect("new lines don't suggest replacing the plain preset", dialog("[name=label]").inputValue(), "For ill or good... / … has joined the Kingdom");
+  await dialog("[data-action=close]").click();
+  await preset("… owes you one");
+  await sound("My own file");
+  await field("soundFile").fill("worlds/mine.ogg");
+  await saveAs();
+  await preset("Linzi sings");
+  await expect("the file box only shows for your own file", field("soundFile").isVisible(), false);
+  await preset("… owes you one");
+  await expect("a preset can keep your own file", Promise.all([value("sound"), value("soundFile"), field("soundFile").isVisible()]), ["custom", "worlds/mine.ogg", true]);
+  await page.evaluate(() => { seen.sounds.length = 0; });
   await page.evaluate(() => foundry.applications.instances.get("kingmaker-announcements-window").close());
   await page.evaluate(() => { api.open(); });
   await field("text").waitFor();
@@ -309,12 +378,13 @@ async function run(browser, name) {
 
   // --- the sound window
   await visit(page, `${CSS}rpg`);
-  await page.evaluate(() => { new game.menus.sounds.type().render(); });
+  await page.evaluate(() => { api.open(); });
+  await page.click(".kma-defaults");
   await field("bannerChoice").waitFor();
-  const played = () => page.evaluate(() => seen.sounds.map(s => [s.src.split("/").pop(), s.volume, s.stopped]));
   const play = style => page.locator(".kma-window fieldset").filter({ has: page.locator(`[name=${style}Choice]`) }).locator(".kma-play").click();
   const get = key => page.evaluate(k => game.settings.get("kingmaker-announcements", k), key);
-  await expect("sounds: only the GM gets it", page.evaluate(() => game.menus.sounds.restricted), true);
+  await page.evaluate(() => document.querySelector(".kma-defaults").click());
+  await expect("sounds: opens only once, and no longer from the settings", page.evaluate(() => [document.querySelectorAll(".kma-sound-grid").length, Object.keys(game.menus)]), [1, []]);
   await expect("sounds: says what standard is", field("direChoice").locator("option").first().textContent(), "Standard (You Died)");
   const offered = await Promise.all(["banner", "dire", "place", "rememberGood", "remember"].map(style => field(`${style}Choice`).locator("optgroup option").allTextContents()));
   await expect("sounds: every type can use every sound", [new Set(offered.map(String)).size, offered[0].length], [1, soundFiles.length + 2]);
@@ -331,11 +401,13 @@ async function run(browser, name) {
   await picture("sounds");
   await expect("sounds: fits a small laptop screen", page.locator(".kma-save-sounds").boundingBox().then(box => box.y + box.height < 768), true);
   await page.click(".kma-save-sounds");
-  await page.waitForFunction(() => !document.querySelector(".kma-window"));
+  await page.waitForFunction(() => !document.querySelector(".kma-sound-grid"));
+  await expect("sounds: the announcement window shows the new default", field("sound").locator("option").first().textContent(), "Default (War Horns)");
   await expect("sounds: saves every choice", Promise.all(["bannerChoice", "bannerVolume", "rememberChoice", "rememberSound", "direChoice"].map(get)), ["war-horns", 50, "custom", "worlds/mine.ogg", "standard"]);
   await expect("sounds: no file given means standard", get("placeChoice"), "standard");
   await expect("sounds: closing stops the sound", played().then(list => list.at(-1)[2]), true);
-  await page.evaluate(() => { new game.menus.sounds.type().render(); });
+  await page.click(".kma-defaults");
+  await field("bannerChoice").waitFor();
   await expect("sounds: shows what was saved", Promise.all([value("bannerChoice"), value("bannerVolume"), value("rememberSound")]), ["war-horns", "50", "worlds/mine.ogg"]);
   await page.close();
 }

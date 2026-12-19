@@ -31,6 +31,9 @@
       "BelowExample": "Optional, like: Only time will tell...",
       "Save": "Save as Preset",
       "Reset": "Reset Text",
+      "DefaultSound": "Default ({name})",
+      "Defaults": "Defaults",
+      "DefaultsHint": "Choose the default sound and the volume of each type",
       "Audience": "Show to",
       "Everyone": "Everyone",
       "Chosen": "Chosen players",
@@ -45,23 +48,21 @@
     "Preset": {
       "SaveTitle": "Save as Preset",
       "Name": "Preset name",
-      "Hint": "Using the name of one of your saved presets replaces it.",
+      "Hint": "The sound is saved too. Using the name of a preset on the list replaces it. If that was a ready-made one, deleting yours brings it back.",
       "Slot": "New name each time",
       "SlotHint": "Ticked: \"{name}\" is left out, and the Name box fills it in. Unticked: \"{name}\" is saved as part of the preset.",
       "Save": "Save",
       "Saved": "Saved the preset \"{label}\".",
       "Delete": "Delete this preset",
-      "DeleteConfirm": "Delete the preset \"{label}\"?"
+      "DeleteConfirm": "Delete the preset \"{label}\"?",
+      "RestoreConfirm": "Delete your version of \"{label}\" and go back to the original?"
     },
     "Settings": {
       "Duration": "Announcement length",
       "DurationHint": "How long announcements stay on screen, compared with normal. 2 is twice as long."
     },
     "Sounds": {
-      "Title": "Announcement Sounds",
-      "MenuHint": "Choose the sound and volume of each type of announcement, and try them out.",
-      "Open": "Choose Sounds",
-      "Hint": "The play button is only heard by you. Each player's own Interface volume applies on top of these.",
+      "Title": "Default Sounds",
       "Sound": "Sound",
       "Standard": "Standard ({name})",
       "Custom": "My own file",
@@ -102,7 +103,8 @@
         "whispers": "Whispers",
         "rpg-victory": "Enemy Felled",
         "rpg-death": "You Died"
-      }
+      },
+      "DefaultsHint": "Presets without their own sound use these. The volume is for everything of that type."
     }
   }
 }

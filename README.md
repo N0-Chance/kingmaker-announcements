@@ -38,7 +38,9 @@ Updates work as usual: Foundry's update button gets new versions from here.
 
 Each type has a few ready-made presets. To add one, set up an announcement the way you like it and click **Save as Preset**. If it has a name in it, you can choose to be asked for a new name each time, so "Jubilost owes you one" can become "Linzi owes you one" later.
 
-Your presets are listed under **My presets** for that type. To change one, pick it, edit it, and save it under the same name. To remove one, pick it and click the bin next to it.
+A preset keeps its sound too. Your presets are listed under **My presets** for that type. To change one, pick it, edit it, and save it under the same name. To remove one, pick it and click the bin next to it.
+
+You can change a ready-made preset the same way, for example to give it its own sound. Yours takes its place, and the bin brings the original back.
 
 ### Other options
 
@@ -46,13 +48,15 @@ It can also be shown to chosen players only, and recorded in the chat log. Annou
 
 ## Settings
 
-The GM can change how long announcements stay up, and choose the sound and volume of each type.
+The GM can change how long announcements stay up. Sounds are chosen in the macro's window, as described below.
 
 Anyone using Foundry's photosensitive mode, or who has asked their system for less motion, gets a plain fade.
 
 ## Sounds
 
-Click **Choose Sounds** in the module's settings to pick a sound for each type from a list, set its volume, and play it to yourself before saving. Any sound works for any type, and you can use your own files. Each player's own Interface volume applies on top.
+Pick a sound from the list in the macro's window, and play it to yourself with the button next to it. Save the announcement as a preset to keep the sound with it. Any sound works for any announcement, and you can use your own files.
+
+**Defaults** opens a window with the sound each type plays when a preset doesn't have its own, and the volume of each type. Each player's own Interface volume applies on top.
 
 | Group | Sounds |
 |---|---|
@@ -63,7 +67,7 @@ Click **Choose Sounds** in the module's settings to pick a sound for each type f
 
 All of them are generated from scratch by `tools/make-sounds.mjs`.
 
-If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, its two From Software style sounds are on the list too, and Dire News uses one of them until you choose another. They are played from that module and aren't included here.
+If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is active, its two From Software style sounds are on the list too, and one of them is the first default for Dire News. They are played from that module and aren't included here.
 
 ## From other macros
 
@@ -75,6 +79,7 @@ announce({
   above: "Thanks to your achievements...",
   text: "Kingdom Level 5",
   below: "The Stolen Lands take notice",
+  sound: "war-horns", // optional: a file name from the sounds folder; the type's default if left out
   users: ["Alice"], // optional: user names or IDs; everyone if left out
   chat: true // optional: each type has its own default
 });

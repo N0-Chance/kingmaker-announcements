@@ -4,7 +4,6 @@ import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
 import { registerPresets } from "./presets.js";
 import { migrateSoundSettings, playSound, preloadSounds, registerSoundSettings } from "./sounds.js";
-import { SoundWindow } from "./sound-window.js";
 
 const SCRIPT_VERSION = "0.5.0"; // kept in step with module.json by tools/release.sh
 const QUERY = `${MODULE_ID}.show`;
@@ -15,7 +14,7 @@ const setting = key => game.settings.get(MODULE_ID, key);
 /* ---------- Showing ---------- */
 
 function show(announcement) {
-  return enqueue(announcement, { speed: setting("duration"), onStart: () => playSound(announcement.style) });
+  return enqueue(announcement, { speed: setting("duration"), onStart: () => playSound(announcement) });
 }
 
 /**
@@ -61,6 +60,8 @@ function recordInChat({ style, text, above, below }, recipients) {
  * @param {string} options.text
  * @param {string} [options.above]  smaller line above (banners only)
  * @param {string} [options.below]  smaller line below (banners only)
+ * @param {string} [options.sound]  a sound ID (its file name in sounds/), or "custom" with options.soundFile; the type's default if left out
+ * @param {string} [options.soundFile]
  * @param {string[]} [options.users] user IDs or names to show it to; everyone if left out
  * @param {boolean} [options.chat]  record it in the chat log; each style has its own default
  */
@@ -102,10 +103,6 @@ function registerSettings() {
     type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.1 }
   });
   registerSoundSettings();
-  game.settings.registerMenu(MODULE_ID, "sounds", {
-    name: "KMA.Sounds.Title", hint: "KMA.Sounds.MenuHint", label: "KMA.Sounds.Open", icon: "fa-solid fa-volume-high",
-    type: SoundWindow, restricted: true
-  });
   game.settings.register(MODULE_ID, "macroCreated", { scope: "world", config: false, type: Boolean, default: false });
 }
 
@@ -124,7 +121,7 @@ async function createMacro() {
 
 Hooks.once("init", () => {
   registerSettings();
-  registerPresets();
+  registerPresets(preloadSounds);
   CONFIG.queries[QUERY] = onQuery;
   game.modules.get(MODULE_ID).api = { open, announce };
 });

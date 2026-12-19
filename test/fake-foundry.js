@@ -99,7 +99,7 @@ globalThis.foundry = {
   applications: {
     api: { ApplicationV2, DialogV2 }, instances,
     elements: {
-      HTMLFilePickerElement: { create: ({ name, value }) => Object.assign(document.createElement("input"), { name, value }) },
+      HTMLFilePickerElement: { create: ({ name, value }) => { const node = Object.assign(document.createElement("input"), { name }); node.setAttribute("value", value); return node; } },
       HTMLRangePickerElement: class { constructor({ value, min, max, step }) { return Object.assign(document.createElement("input"), { type: "range", min, max, step, value }); } }
     }
   },

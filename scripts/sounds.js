@@ -1,4 +1,5 @@
 import { MODULE_ID, STYLES } from "./styles.js";
+import { savedPresets } from "./presets.js";
 
 const OWN = `modules/${MODULE_ID}/sounds`;
 const RPG_NUMBERS = "pf2e-rpg-numbers";
@@ -25,6 +26,7 @@ export const CUSTOM = "custom";
 const setting = key => game.settings.get(MODULE_ID, key);
 const isKnown = id => Object.values(GROUPS).some(ids => ids.includes(id));
 const isAvailable = id => isKnown(id) && (!BORROWED[id] || game.modules.get(BORROWED[id].module)?.active === true);
+export const isChoosable = choice => choice === STANDARD || choice === CUSTOM || isAvailable(choice);
 const srcOf = id => BORROWED[id]?.src ?? `${OWN}/${id}.ogg`;
 
 /** The choosable sounds, as { group: [id, ...] }. */
@@ -43,25 +45,57 @@ export function soundFile(style, choice, customFile) {
 
 export const soundSettings = style => ({ choice: setting(`${style}Choice`), file: setting(`${style}Sound`), volume: setting(`${style}Volume`) });
 
-const currentFile = style => { const { choice, file } = soundSettings(style); return soundFile(style, choice, file); };
+/** The file a type plays by default: what the GM set for it, or else its standard sound. */
+export function defaultFile(style) {
+  const { choice, file } = soundSettings(style);
+  return soundFile(style, choice, file);
+}
 
-/** Fetch the sounds in use ahead of time, so the first announcement isn't late. */
+/** The name of a type's default sound, as a sound ID or CUSTOM. */
+export function defaultSound(style) {
+  const { choice, file } = soundSettings(style);
+  if (choice === CUSTOM && file) return CUSTOM;
+  return isAvailable(choice) ? choice : standardSound(style);
+}
+
+/** The file an announcement plays: its own sound if it has a usable one, or else its type's default. */
+export function announcementFile({ style, sound, soundFile: file }) {
+  if (sound === CUSTOM && file) return file;
+  return isAvailable(sound) ? srcOf(sound) : defaultFile(style);
+}
+
+/** Fetch every sound in use ahead of time, including those of saved presets, so none of them starts late. */
 export function preloadSounds() {
-  for (const src of new Set(Object.keys(STYLES).map(currentFile))) {
+  const presets = Object.keys(STYLES).flatMap(style => savedPresets(style).map(preset => announcementFile({ style, ...preset })));
+  for (const src of new Set([...Object.keys(STYLES).map(defaultFile), ...presets])) {
     foundry.audio.AudioHelper.preloadSound(src).catch(err => console.warn(`${MODULE_ID} | could not load ${src}`, err));
   }
 }
 
 /** @returns {Promise<Sound> | undefined} */
-export function playFile(src, volume) {
+function playFile(src, volume) {
   // Browsers hold sound back until the page is first clicked. Playing it then would be long after the moment.
   if (!volume || game.audio.locked) return;
   return foundry.audio.AudioHelper.play({ src, volume: volume / 100, channel: "interface" }, false);
 }
 
-export const playSound = style => playFile(currentFile(style), soundSettings(style).volume);
+export const playSound = announcement => playFile(announcementFile(announcement), soundSettings(announcement.style).volume);
 
-/** All of these are changed in the sound window (sound-window.js), not in Foundry's own list of settings. */
+let trying = null; // a promise of the sound being tried out
+
+export async function stopTrying() {
+  const sound = trying;
+  trying = null;
+  (await sound)?.stop();
+}
+
+/** Play a sound to this GM only, cutting off the last one tried. */
+export function tryOut(src, volume) {
+  stopTrying();
+  trying = Promise.resolve(playFile(src, volume)).catch(() => { ui.notifications.warn(game.i18n.localize("KMA.Sounds.CantPlay")); });
+}
+
+/** All of these are changed in the sound window (sound-window.js), opened from the announcement window, not in Foundry's settings. */
 export function registerSoundSettings() {
   const hidden = { scope: "world", config: false };
   for (const [id, style] of Object.entries(STYLES)) {
