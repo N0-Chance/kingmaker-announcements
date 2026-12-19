@@ -65,7 +65,35 @@ class ApplicationV2 {
   bringToFront() { seen.toFront = true; }
   async close() { this.element.remove(); instances.delete(this.id); }
 }
+
+// Like Foundry's: the content is turned into a string, and the answer is the form's values, or null when dismissed
+class DialogV2 {
+  static #show({ window: frame, content }, buttons) {
+    if (content.tagName !== "DIV" || content.attributes.length) throw new Error("content must be a plain div");
+    return new Promise(resolve => {
+      const dialog = document.createElement("div");
+      dialog.className = "application dialog";
+      dialog.style.cssText = "position:absolute;left:420px;top:200px;width:480px;z-index:200";
+      dialog.innerHTML = `<header class="window-header"><h1 class="window-title">${localize(frame.title)}</h1></header><section class="window-content"><form class="dialog-form standard-form"><div class="dialog-content standard-form">${content.innerHTML}</div><footer class="form-footer"></footer></form></section>`;
+      for (const [action, label, result] of buttons) {
+        const button = document.createElement("button");
+        button.type = "button"; button.dataset.action = action; button.textContent = localize(label);
+        button.onclick = () => { const value = result(dialog.querySelector("form")); dialog.remove(); resolve(value); };
+        dialog.querySelector("footer").append(button);
+      }
+      document.body.append(dialog);
+    });
+  }
+  static input({ ok, ...config }) {
+    const read = form => Object.fromEntries([...form.elements].filter(e => e.name).map(e => [e.name, e.type === "checkbox" ? e.checked : e.value]));
+    return this.#show(config, [["ok", ok.label, read], ["close", "Close", () => null]]);
+  }
+  static confirm(config) {
+    return this.#show(config, [["yes", "Yes", () => true], ["no", "No", () => false]]);
+  }
+}
 globalThis.foundry = {
-  applications: { api: { ApplicationV2 }, instances },
+  utils: { randomID: () => Math.random().toString(36).slice(2, 18).padEnd(16, "0") },
+  applications: { api: { ApplicationV2, DialogV2 }, instances },
   audio: { AudioHelper: { play: (data, push) => { seen.sounds.push({ ...data, push }); }, preloadSound: async src => { seen.preloads.push(src); } } }
 };

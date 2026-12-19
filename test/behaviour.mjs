@@ -63,9 +63,19 @@ async function run(browser, name) {
       return {
         bad: [null, 5, {}, { style: "nope", text: "x" }, { style: "constructor", text: "x" }, { style: "dire", text: "  " }, { style: "dire", text: { a: 1 } }].map(clean),
         length: clean({ style: "dire", text: "x".repeat(5000) }).text.length,
-        dire: clean({ style: "dire", text: " a  b ", above: "no", below: "no", extra: 1 })
+        lines: ["banner", "dire", "place", "remember"].map(style => { const { above, below } = clean({ style, text: "t", above: "a", below: "b" }); return above + below; }),
+        dire: clean({ style: "dire", text: " a  b ", extra: 1 })
       };
-    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.dire, { style: "dire", text: "a b", above: "", below: "" })),
+    }, r => r.bad.every(x => x === null) && r.length === 200 && eq(r.lines, ["ab", "ab", "ab", ""]) && eq(r.dire, { style: "dire", text: "a b", above: "", below: "" })),
+
+    test("turns typed text into a preset's text", "", () => {
+      const t = logic.toTemplate, joined = "{name} has joined the Kingdom";
+      return [
+        t("Oleg has joined the Kingdom", joined, "Oleg"), t("Oleg owes you one", joined, "Oleg"), t(" owes you one", joined, ""),
+        t("Beware {name}!", joined, ""), t("Duchy Level ", "Kingdom Level {name}", ""), t("Unrest grows ", "Unrest grows in the Kingdom", ""),
+        t("", "{name}", ""), t("", joined, ""), t("A $& B", joined, "A")
+      ];
+    }, r => eq(r, ["{name} has joined the Kingdom", "{name} owes you one", "{name} owes you one", "Beware {name}!", "Duchy Level {name}", "Unrest grows", "{name}", "", "{name} $& B"])),
 
     // --- on screen
     test("queue plays in order, one at a time, and clears up", "", async () => {
@@ -157,32 +167,100 @@ async function run(browser, name) {
   await visit(page, CSS);
   await page.evaluate(() => { api.open(); });
   await field("text").waitFor();
-  await expect("starts on the first wording, with a blank for the name", value("text"), "___ has joined the Kingdom");
+  const lines = () => Promise.all([value("above"), value("text"), value("below")]);
+  const preset = label => field("preset").selectOption({ label });
+  const labels = group => page.locator(`.kma-window optgroup[label="${group}"] option`).allTextContents();
+  const dialog = part => page.locator(`.dialog ${part}`);
+  const saveAs = async (label, slot) => {
+    await page.click(".kma-save");
+    if (label !== undefined) await dialog("[name=label]").fill(label);
+    if (slot !== undefined) await dialog("[name=slot]").setChecked(slot);
+    await dialog("[data-action=ok]").click();
+    await page.waitForFunction(() => !document.querySelector(".dialog"));
+  };
+
+  await expect("starts with no placeholder in the text", value("text"), " has joined the Kingdom");
+  await expect("and the cursor in the name box", page.evaluate(() => document.activeElement.name), "name");
   await page.click(".kma-announce");
   await expect("won't announce without a name", page.evaluate(() => [seen.queries.length, seen.notices.at(-1).kind]), [0, "warn"]);
   await field("name").fill("The Sootscale Clan");
   await expect("name goes into the text", value("text"), "The Sootscale Clan has joined the Kingdom");
-  await expect("optional lines start empty", Promise.all([value("above"), value("below")]), ["", ""]);
   await field("above").fill("For ill or good...");
   await field("below").fill("Only time will tell...");
   await picture("filled");
   await field("name").fill("Oleg");
-  await expect("changing the name keeps typed-in lines", Promise.all([value("above"), value("text"), value("below")]), ["For ill or good...", "Oleg has joined the Kingdom", "Only time will tell..."]);
+  await expect("changing the name keeps typed-in lines", lines(), ["For ill or good...", "Oleg has joined the Kingdom", "Only time will tell..."]);
+  await field("text").fill("Svetlana has joined the Kingdom");
+  await expect("a name typed into the text reaches the name box", value("name"), "Svetlana");
   await field("text").fill("Oleg joins us, grumbling");
   await field("name").fill("Svetlana");
   await expect("changing the name keeps typed-in text", value("text"), "Oleg joins us, grumbling");
   await page.click(".kma-reset");
-  await expect("undo brings the prefill back", Promise.all([value("above"), value("text"), value("below")]), ["", "Svetlana has joined the Kingdom", ""]);
+  await expect("reset brings the preset back", lines(), ["", "Svetlana has joined the Kingdom", ""]);
   await field("name").fill("5");
-  await field("wording").selectOption({ index: 3 });
-  await expect("the level wording fills all three lines", Promise.all([value("above"), value("text"), value("below")]), ["Thanks to your achievements...", "Kingdom Level 5", "The Stolen Lands take notice"]);
+  await preset("Kingdom Level …");
+  await expect("the level preset fills all three lines", lines(), ["Thanks to your achievements...", "Kingdom Level 5", "The Stolen Lands take notice"]);
   await field("above").fill("");
   await field("name").fill("6");
-  await expect("a line cleared on purpose stays cleared", Promise.all([value("above"), value("text")]), ["", "Kingdom Level 6"]);
+  await expect("a line cleared on purpose stays cleared", lines(), ["", "Kingdom Level 6", "The Stolen Lands take notice"]);
 
   await page.click(".kma-preview");
   await page.waitForSelector(".kma-banner");
   await expect("preview is private and leaves the window open", page.evaluate(() => [seen.queries.length, seen.chat.length, !!document.querySelector(".kma-window")]), [0, 0, true]);
+
+  // saving and removing presets
+  const mine = () => labels("My presets");
+  await expect("ready-made presets can't be deleted", page.locator(".kma-delete").isVisible(), false);
+  await preset("… has joined the Kingdom");
+  await field("name").fill("Jubilost");
+  await field("text").fill("Jubilost owes you one");
+  await field("above").fill("Jubilost nods...");
+  await page.click(".kma-save");
+  await expect("suggests a name for the preset", dialog("[name=label]").inputValue(), "… owes you one");
+  if (pictures) await dialog("").first().screenshot({ path: path.join(pictures, `${name}-window-save.png`), style: ".kma { display: none !important; }" });
+  await dialog("[data-action=close]").click();
+  await expect("cancelling saves nothing", mine(), []);
+  await saveAs();
+  await expect("a saved preset is listed and chosen", Promise.all([mine(), field("preset").locator("option:checked").textContent()]), [["… owes you one"], "… owes you one"]);
+  await field("name").fill("Linzi");
+  await expect("and takes a new name in every line", lines(), ["Linzi nods...", "Linzi owes you one", ""]);
+  await picture("saved");
+  await field("text").fill("Linzi owes you two");
+  await saveAs();
+  await expect("saving again under the same name replaces it", Promise.all([mine(), value("text")]), [["… owes you one"], "Linzi owes you two"]);
+  await preset("… has joined the Kingdom");
+  await field("text").fill("Linzi sings");
+  await saveAs(undefined, false);
+  await expect("saved without a slot, the name stays", Promise.all([mine(), value("text"), field("name").isDisabled()]), [["… owes you one", "Linzi sings"], "Linzi sings", true]);
+  await preset("… has joined the Kingdom");
+  await field("name").fill("Amiri");
+  await saveAs("<b>Mine</b>");
+  await expect("HTML in a preset's name stays text", mine(), ["… owes you one", "Linzi sings", "<b>Mine</b>"]);
+  await page.click(".kma-delete");
+  await expect("asks before deleting", dialog("p").textContent(), 'Delete the preset "<b>Mine</b>"?');
+  await dialog("[data-action=no]").click();
+  await expect("and keeps it if told no", mine().then(list => list.length), 3);
+  await page.click(".kma-delete");
+  await dialog("[data-action=yes]").click();
+  await page.waitForFunction(() => document.querySelectorAll(".kma-window [name=preset] option").length === 6);
+  await expect("deletes it if told yes", Promise.all([mine(), value("text")]), [["… owes you one", "Linzi sings"], "Amiri has joined the Kingdom"]);
+
+  await field("style").selectOption("dire");
+  await expect("presets belong to their type", mine(), []);
+  await expect("Dire News has both optional lines", Promise.all([field("above").isVisible(), field("below").isVisible(), value("text")]), [true, true, "Amiri has fallen"]);
+  await preset("Unrest grows in the Kingdom");
+  await expect("a preset without a name turns the name box off", field("name").isDisabled(), true);
+  await field("style").selectOption("place");
+  await expect("so does Place Discovered have both lines", Promise.all([field("above").isVisible(), field("below").isVisible(), value("text")]), [true, true, "Amiri"]);
+  await field("above").fill("You have found");
+  await saveAs();
+  await expect("a place preset is named after all its lines", mine(), ["You have found / …"]);
+  await page.evaluate(() => foundry.applications.instances.get("kingmaker-announcements-window").close());
+  await page.evaluate(() => { api.open(); });
+  await field("text").waitFor();
+  await preset("Linzi sings");
+  await expect("presets are still there when the window is reopened", value("text"), "Linzi sings");
+  await preset("… has joined the Kingdom");
 
   await expect("chat starts ticked for the banner", field("chat").isChecked(), true);
   await field("style").selectOption("remember");

@@ -41,6 +41,7 @@ export async function visit(page, query = "") {
 
 export async function newPage(browser, width = 1366, height = 768) {
   const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(10000);
   page.on("pageerror", err => check(`no error on the page: ${err.message}`, false));
   return page;
 }

@@ -16,6 +16,8 @@ const shots = {
   "banner-long": { style: "banner", text: `${LONG} has joined the Kingdom` },
   "banner-long-lines": { style: "banner", above: LONG, text: `${LONG} has joined the Kingdom`, below: LONG },
   "dire": { style: "dire", text: "Unrest grows in the Kingdom" },
+  "dire-lines": { style: "dire", above: "Word spreads from the south...", text: "Unrest grows in the Kingdom", below: "The people look to you" },
+  "place-lines": { style: "place", above: "You have discovered", text: "The Stag Lord's Fort", below: "The Greenbelt" },
   "place": { style: "place", text: "The Stag Lord's Fort", below: "The Greenbelt" },
   "place-long": { style: "place", text: LONG },
   "remember": { style: "remember", text: "Jubilost will remember that" },

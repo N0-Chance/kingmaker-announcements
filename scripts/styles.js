@@ -4,7 +4,7 @@ const RPG_NUMBERS = { module: "pf2e-rpg-numbers", path: "modules/pf2e-rpg-number
 const OWN_SOUNDS = `modules/${MODULE_ID}/sounds`;
 
 /**
- * Every announcement style, as data. To add a wording, add a line to `wordings`.
+ * Every announcement style, as data. To add a ready-made preset, add a line to `presets`.
  * To add a style, add an entry here, its labels in lang/en.json, and a `.kma-<id>` block in the stylesheet.
  *
  * seconds       how long it stays on screen
@@ -12,7 +12,8 @@ const OWN_SOUNDS = `modules/${MODULE_ID}/sounds`;
  * chat          whether "Record in chat" starts ticked
  * sound         the module's own sound; `borrowed` is played instead while the module it belongs to is active
  * volume        starting volume in percent
- * wordings      prefilled texts; {name} is replaced by whatever the GM types
+ * presets       ready-made texts; {name} marks where the name goes, and `label` is only needed if the text is unclear
+ *               (the GM's own saved presets have the same shape, see presets.js)
  */
 export const STYLES = {
   banner: {
@@ -23,7 +24,7 @@ export const STYLES = {
     sound: `${OWN_SOUNDS}/victory.ogg`,
     borrowed: { module: RPG_NUMBERS.module, src: `${RPG_NUMBERS.path}/eldenRingVictoryReverb.ogg` },
     volume: 100,
-    wordings: [
+    presets: [
       { text: "{name} has joined the Kingdom" },
       { text: "{name} has been founded" },
       { text: "{name} defeated" },
@@ -32,26 +33,26 @@ export const STYLES = {
   },
   dire: {
     seconds: 7,
-    above: false,
-    below: false,
+    above: true,
+    below: true,
     chat: true,
     sound: `${OWN_SOUNDS}/dire.ogg`,
     borrowed: { module: RPG_NUMBERS.module, src: `${RPG_NUMBERS.path}/eldenRingDeath.ogg` },
     volume: 60,
-    wordings: [
+    presets: [
       { text: "{name} has fallen" },
       { text: "Unrest grows in the Kingdom" }
     ]
   },
   place: {
     seconds: 5,
-    above: false,
+    above: true,
     below: true,
     chat: true,
     sound: `${OWN_SOUNDS}/discovery.ogg`,
     volume: 80,
-    wordings: [
-      { text: "{name}" }
+    presets: [
+      { label: "Just the name", text: "{name}" }
     ]
   },
   remember: {
@@ -61,7 +62,7 @@ export const STYLES = {
     chat: false,
     sound: `${OWN_SOUNDS}/chime.ogg`,
     volume: 70,
-    wordings: [
+    presets: [
       { text: "{name} will remember that" },
       { text: "{name} liked that" },
       { text: "{name} didn't like that" }

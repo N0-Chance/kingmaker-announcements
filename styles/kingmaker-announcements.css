@@ -92,6 +92,9 @@
   --kma-glow: rgb(150 10 10 / 0.6);
 }
 
+/* small text needs a lighter red to be readable on the dark band */
+.kma-dire .kma-line { color: #dd6f68; }
+
 /* ---------- Place discovered ---------- */
 
 .kma-place {
@@ -218,7 +221,9 @@
 .kma-form [hidden] { display: none; }
 .kma-form textarea { resize: vertical; min-height: 3.5em; font-family: inherit; }
 .kma-form .kma-warning { color: var(--color-level-warning, #e6a23c); }
-.kma-form .kma-reset { width: auto; margin-inline-start: auto; }
+.kma-form .kma-text-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.kma-form .kma-text-buttons button { width: auto; }
+.kma-form .kma-delete { flex: 0 0 auto; width: auto; }
 
 .kma-form .kma-players {
   display: flex;

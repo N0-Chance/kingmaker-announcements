@@ -2,6 +2,7 @@ import { MODULE_ID, STYLES } from "./styles.js";
 import { clean, pickSound } from "./announcement.js";
 import { enqueue, loadFont } from "./overlay.js";
 import { AnnounceWindow } from "./announce-window.js";
+import { registerPresets } from "./presets.js";
 
 const SCRIPT_VERSION = "0.2.1"; // kept in step with module.json by tools/release.sh
 const QUERY = `${MODULE_ID}.show`;
@@ -73,8 +74,8 @@ function recordInChat({ style, text, above, below }, recipients) {
  * @param {object} options
  * @param {"banner"|"dire"|"place"|"remember"} options.style
  * @param {string} options.text
- * @param {string} [options.above]  smaller line above (banner only)
- * @param {string} [options.below]  smaller line below (banner and place)
+ * @param {string} [options.above]  smaller line above (not for "remember")
+ * @param {string} [options.below]  smaller line below (not for "remember")
  * @param {string[]} [options.users] user IDs or names to show it to; everyone if left out
  * @param {boolean} [options.chat]  record it in the chat log; each style has its own default
  */
@@ -147,6 +148,7 @@ async function createMacro() {
 
 Hooks.once("init", () => {
   registerSettings();
+  registerPresets();
   CONFIG.queries[QUERY] = onQuery;
   game.modules.get(MODULE_ID).api = { open, announce };
 });

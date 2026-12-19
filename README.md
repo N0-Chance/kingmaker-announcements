@@ -8,9 +8,9 @@ Made for Foundry v14 with the PF2e system.
 
 | Type | What it looks like | For example |
 |---|---|---|
-| **Grand Banner** | Gold capitals on a dark, misty band across the screen, with an optional smaller line above and below | *For ill or good...* / **The Sootscale Clan has joined the Kingdom** / *Only time will tell...* |
-| **Dire News** | The same band, in deep red | **Unrest grows in the Kingdom** |
-| **Place Discovered** | Pale text between two thin lines, with an optional line below | **The Stag Lord's Fort** / *The Greenbelt* |
+| **Grand Banner** | Gold capitals on a dark, misty band across the screen, with optional smaller lines above and below | *For ill or good...* / **The Sootscale Clan has joined the Kingdom** / *Only time will tell...* |
+| **Dire News** | The same band in deep red, with the same optional lines | **Unrest grows in the Kingdom** |
+| **Place Discovered** | Pale text between two thin lines, with the same optional lines | *You have discovered* / **The Stag Lord's Fort** / *The Greenbelt* |
 | **Remembered** | A small, quiet line near the top of the screen | Jubilost will remember that |
 
 ## Installation
@@ -29,9 +29,17 @@ Updates work as usual: Foundry's update button gets new versions from here.
 ## Using it
 
 1. The first time I load a world with the module on, it adds an **Announce** macro to the Macros folder. Drag it to the hotbar.
-2. Run the macro, then pick a type and a wording, and type a name. With one token selected, its name is filled in. If players can't see that name, a warning says so.
+2. Run the macro, pick a type and a preset, and type a name to go into it. With one token selected, its name is filled in. If players can't see that name, a warning says so.
 3. Change any of the text. Optional lines left empty take up no space.
 4. **Preview** shows it only to you. **Announce** shows it to the table.
+
+### Presets
+
+Each type has a few ready-made presets. To add one, set up an announcement the way you like it and click **Save as Preset**. If it has a name in it, you can choose to be asked for a new name each time, so "Jubilost owes you one" can become "Linzi owes you one" later.
+
+Your presets are listed under **My presets** for that type. To change one, pick it, edit it, and save it under the same name. To remove one, pick it and click the bin next to it.
+
+### Other options
 
 It can also be shown to chosen players only, and recorded in the chat log. Announcements made close together play one after another, and they never block clicks.
 
@@ -51,7 +59,7 @@ If [PF2e RPG Numbers & More](https://github.com/ChasarooniZ/pf2e-rpg-numbers) is
 const { announce } = game.modules.get("kingmaker-announcements").api;
 
 announce({
-  style: "banner", // or "dire", "place", "remember"
+  style: "banner", // or "dire", "place", "remember" (which has no lines above or below)
   above: "Thanks to your achievements...",
   text: "Kingdom Level 5",
   below: "The Stolen Lands take notice",

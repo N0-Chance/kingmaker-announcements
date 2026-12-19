@@ -3,9 +3,10 @@
 Chance's own module for their PF2e Kingmaker table. Foundry v14 and PF2e.
 
 ## Layout
-- `scripts/styles.js`: every announcement type and prefilled wording, as data. Most changes start here.
+- `scripts/styles.js`: every announcement type and ready-made preset, as data. Most changes start here.
 - `scripts/announcement.js`: pure logic. `clean()` is the only gate for data from other browsers.
 - `scripts/overlay.js`: the queue and what's drawn. `scripts/announce-window.js`: the GM's window.
+- `scripts/presets.js`: the GM's saved presets, in one hidden world setting. Keep reading old ones if the shape ever changes.
 - `scripts/kingmaker-announcements.js`: settings, sending and receiving, sound, chat, macro, API.
 
 ## Facts worth keeping
